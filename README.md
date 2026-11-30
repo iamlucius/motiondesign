@@ -4,7 +4,7 @@ A private, single-user trading dashboard. It runs only on your machine.
 
 It opens on a home screen: the dithered *Creation of Adam* arms under a faint “Trading Hub”. Click (or press Enter) and the arms slide apart to either side, revealing the hub. The hub has three cards (four if you turn on Oath), and each card opens into its own view:
 
-- **Trades.** An animated equity curve that replays every trade, plus the trade log.
+- **Trades.** An animated equity curve that replays every trade, or (via the **Chart | Calendar** toggle) a monthly P&L calendar in R, plus the trade log.
 - **Setups.** Your two models, IRL → ERL and ERL → IRL, as editable templates with live stats.
 - **Treasury.** Evaluation costs against payouts, per account.
 - **Oath** (optional). Your trading rules, marked kept or broken each day, with streaks.

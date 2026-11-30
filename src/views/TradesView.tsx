@@ -3,22 +3,24 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { chronological, streakLabel, tradeStats } from '../lib/stats';
 import { fmtR, pct } from '../lib/format';
-import { EquityReplay } from './trades/EquityReplay';
+import { EquityReplay, type TradesViewMode } from './trades/EquityReplay';
+import { TradeCalendar } from './trades/TradeCalendar';
+import { useLocalPref } from '../lib/hooks';
 import { TradesTable } from './trades/TradesTable';
 
 export default function TradesView() {
   const raw = useLiveQuery(() => db.trades.toArray(), []);
   const trades = useMemo(() => (raw ? chronological(raw) : null), [raw]);
   const stats = useMemo(() => tradeStats(trades ?? []), [trades]);
+  // Remember Chart vs Calendar per browser.
+  const [view, setView] = useLocalPref<TradesViewMode>('lucius.trades.view', 'chart', ['chart', 'calendar']);
 
   if (!trades) return <div className="h-[70vh]" />;
 
   return (
     <div className="relative pb-24">
       <div className="relative px-[var(--g)]">
-        <div className="relative">
-          <EquityReplay trades={trades} />
-        </div>
+        <EquityReplay trades={trades} view={view} onViewChange={setView} calendar={<TradeCalendar trades={trades} />} />
       </div>
 
       {/* Stat strip — plain text, no boxes */}

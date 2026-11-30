@@ -1,10 +1,11 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Trade } from '../../db/types';
 import { buildGeometry, LABEL_H, pointAtS, sAtX, trailPath, type Geometry } from './chartGeometry';
-import { useElementSize, useReducedMotion } from '../../lib/hooks';
-import { fmtDayNum } from '../../lib/dates';
+import { useMeasure, useReducedMotion } from '../../lib/hooks';
+import { fmtDate, fmtDayNum } from '../../lib/dates';
 import { fmtRFixed } from '../../lib/format';
-import { LatinBackdrop } from './LatinBackdrop';
+import { AutoHeight } from '../../components/AutoHeight';
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
@@ -42,8 +43,25 @@ const R_SMOOTH = 0.22; // seconds — how softly the R counter follows the line
  * spring. Per-frame updates go straight to the DOM (no React re-render) and
  * the glow uses layered strokes instead of SVG blur filters, so it stays smooth.
  */
-export function EquityReplay({ trades }: { trades: Trade[] }) {
-  const [boxRef, size] = useElementSize<HTMLDivElement>();
+export type TradesViewMode = 'chart' | 'calendar';
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+export function EquityReplay({
+  trades,
+  view = 'chart',
+  onViewChange,
+  calendar,
+}: {
+  trades: Trade[];
+  view?: TradesViewMode;
+  onViewChange?: (v: TradesViewMode) => void;
+  /** Rendered in place of the chart when `view` is 'calendar'. */
+  calendar?: ReactNode;
+}) {
+  const [boxRef, size] = useMeasure<HTMLDivElement>();
+  const tradesRef = useRef(trades);
+  tradesRef.current = trades;
   const reduced = useReducedMotion();
   const n = trades.length;
   const compact = size.width < 640;
@@ -81,7 +99,15 @@ export function EquityReplay({ trades }: { trades: Trade[] }) {
   const apply = useCallback(() => {
     const g = geoRef.current;
     const c = st.current;
-    if (!g) return;
+    if (!g) {
+      // Chart not measured yet (e.g. opened straight into the calendar): show the totals.
+      const t = tradesRef.current;
+      const last = t[t.length - 1];
+      if (dateEl.current) dateEl.current.textContent = last ? fmtDate(last.date) : '—';
+      if (rEl.current) rEl.current.textContent = fmtRFixed(t.reduce((a, x) => a + x.r, 0));
+      if (idxEl.current) idxEl.current.textContent = t.length ? `Trade ${t.length} / ${t.length}` : 'No trades yet';
+      return;
+    }
     const total = g.S[g.S.length - 1] || 0;
     const s = c.p * total;
     const head = pointAtS(g, s);
@@ -234,6 +260,21 @@ export function EquityReplay({ trades }: { trades: Trade[] }) {
     prevN.current = n;
   }, [n, kick]);
 
+  // Switching to the calendar finishes any replay in progress.
+  useEffect(() => {
+    if (view !== 'calendar') return;
+    const c = st.current;
+    const g = geoRef.current;
+    if (!g) return;
+    c.playing = false;
+    c.p = 1;
+    c.extra = 10;
+    c.shownR = g.points[g.points.length - 1].cum;
+    c.rVel = 0;
+    setPlaying(false);
+    apply();
+  }, [view, apply]);
+
   // Re-apply after every React render (resize, trades change, state flips).
   useLayoutEffect(() => {
     apply();
@@ -281,7 +322,7 @@ export function EquityReplay({ trades }: { trades: Trade[] }) {
       {/* Counter header */}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4 px-3 pb-8 pt-10 md:pt-14">
         <div className="min-w-0">
-          <p className="label mb-3">{done && !playing ? 'Latest trade' : 'Trade date'}</p>
+          <p className="label mb-3">{view === 'calendar' || (done && !playing) ? 'Latest trade' : 'Trade date'}</p>
           <p className="num whitespace-nowrap font-extralight leading-[0.9] tracking-tightest text-fg" style={{ fontSize: 'clamp(40px, 6.4vw, 104px)', minWidth: '5.25em' }}>
             <span ref={dateEl}>—</span>
           </p>
@@ -297,132 +338,203 @@ export function EquityReplay({ trades }: { trades: Trade[] }) {
           </p>
           <p className="mt-3 text-[12px] text-muted">Cumulative, in R multiples</p>
         </div>
-        <div className="ml-auto flex items-center gap-4 self-end pb-1">
-          <span className="hidden text-[11px] text-faint sm:inline">Drag the chart to scrub</span>
-          <button onClick={play} className="btn-ghost ring-1 ring-inset ring-[#2A2A2A]" disabled={!n}>
-            ↻ Replay
-          </button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3 self-end pb-1">
+          <div
+            className={`flex items-center gap-4 transition-opacity duration-500 ${view === 'chart' ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+            aria-hidden={view !== 'chart'}
+          >
+            <span className="hidden text-[11px] text-faint lg:inline">Drag the chart to scrub</span>
+            <button onClick={play} className="btn-ghost ring-1 ring-inset ring-[#2A2A2A]" disabled={!n} tabIndex={view === 'chart' ? 0 : -1}>
+              ↻ Replay
+            </button>
+          </div>
+          {onViewChange && <ViewToggle view={view} onChange={onViewChange} />}
         </div>
       </div>
 
-      {/* Chart */}
-      <div ref={boxRef} className="relative h-[clamp(320px,54vh,600px)] w-full">
-        <LatinBackdrop />
-        {geo && (
-          <svg width={geo.width} height={geo.height} className="absolute inset-0 select-none overflow-visible" role="img" aria-label="Equity curve, cumulative R by trade date">
-            <defs>
-              <clipPath id={clipId}>
-                <rect ref={clipRect} x={0} y={0} height={geo.height} />
-              </clipPath>
-              <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#fff" stopOpacity="0.085" />
-                <stop offset="0.7" stopColor="#fff" stopOpacity="0.015" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0" />
-              </linearGradient>
-              <radialGradient id={haloId}>
-                <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-                <stop offset="0.12" stopColor="#fff" stopOpacity="0.55" />
-                <stop offset="0.3" stopColor="#fff" stopOpacity="0.18" />
-                <stop offset="0.6" stopColor="#fff" stopOpacity="0.05" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0" />
-              </radialGradient>
-              <linearGradient ref={cometGrad} id={cometId} gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#fff" stopOpacity="0" />
-                <stop offset="1" stopColor="#fff" stopOpacity="1" />
-              </linearGradient>
-            </defs>
+      <AutoHeight duration={0.75}>
+        <AnimatePresence mode="wait" initial={false}>
+          {view === 'chart' ? (
+            <motion.div
+              key="chart"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.4, ease } }}
+              transition={{ duration: 0.7, ease }}
+            >
+              {/* Chart */}
+              <div ref={boxRef} className="relative h-[clamp(320px,54vh,600px)] w-full">
+                {geo && (
+                  <svg width={geo.width} height={geo.height} className="absolute inset-0 select-none overflow-visible" role="img" aria-label="Equity curve, cumulative R by trade date">
+                    <defs>
+                      <clipPath id={clipId}>
+                        <rect ref={clipRect} x={0} y={0} height={geo.height} />
+                      </clipPath>
+                      <linearGradient id={areaId} x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0" stopColor="#fff" stopOpacity="0.085" />
+                        <stop offset="0.7" stopColor="#fff" stopOpacity="0.015" />
+                        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                      </linearGradient>
+                      <radialGradient id={haloId}>
+                        <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
+                        <stop offset="0.12" stopColor="#fff" stopOpacity="0.55" />
+                        <stop offset="0.3" stopColor="#fff" stopOpacity="0.18" />
+                        <stop offset="0.6" stopColor="#fff" stopOpacity="0.05" />
+                        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                      </radialGradient>
+                      <linearGradient ref={cometGrad} id={cometId} gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                        <stop offset="1" stopColor="#fff" stopOpacity="1" />
+                      </linearGradient>
+                    </defs>
 
-            <Grid geo={geo} />
+                    <Grid geo={geo} />
 
-            {n > 0 && (
-              <>
-                {/* Area + line, revealed by the clip. Glow = layered translucent strokes (no blur filters). */}
-                <g clipPath={`url(#${clipId})`}>
-                  <path d={geo.area} fill={`url(#${areaId})`} />
-                  <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.035" strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
-                  <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.07" strokeWidth="5.5" strokeLinejoin="round" strokeLinecap="round" />
-                  <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="2.8" strokeLinejoin="round" />
-                  <path d={geo.path} fill="none" stroke="#EDEDED" strokeOpacity="0.92" strokeWidth="1.25" strokeLinejoin="round" />
-                </g>
-
-                {/* Bright comet just behind the head */}
-                <path ref={cometWide} fill="none" stroke={`url(#${cometId})`} strokeOpacity="0.28" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
-                <path ref={cometCore} fill="none" stroke={`url(#${cometId})`} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-
-                {/* Flat continuation to today once drawn */}
-                {done && P.length > 1 && (
-                  <line x1={P[P.length - 1].x} x2={geo.todayX} y1={P[P.length - 1].y} y2={P[P.length - 1].y} stroke="#fff" strokeOpacity="0.18" strokeDasharray="1 4" />
-                )}
-
-                {/* Trade points + labels (opacity/transform driven per frame) */}
-                <g>
-                  {geo.labels.map((l) => {
-                    const color = l.positive ? '#F2F0EA' : '#8A8A8A';
-                    const leaderEndY = l.y - l.dir * (LABEL_H / 2);
-                    return (
-                      <g
-                        key={l.k}
-                        ref={(el) => {
-                          labelEls.current[l.k] = el;
-                        }}
-                        opacity={0}
-                      >
-                        {l.level > 0 ? <line x1={l.px} y1={l.py + l.dir * 3} x2={l.x} y2={leaderEndY} stroke={color} strokeOpacity="0.25" strokeWidth="0.75" /> : <g />}
-                        <g>
-                          <text textAnchor="middle" dy="0.34em" fontSize="10.5" fill={color} className="num" style={{ fontWeight: 400 }}>
-                            {l.text}
-                          </text>
+                    {n > 0 && (
+                      <>
+                        {/* Area + line, revealed by the clip. Glow = layered translucent strokes (no blur filters). */}
+                        <g clipPath={`url(#${clipId})`}>
+                          <path d={geo.area} fill={`url(#${areaId})`} />
+                          <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.035" strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
+                          <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.07" strokeWidth="5.5" strokeLinejoin="round" strokeLinecap="round" />
+                          <path d={geo.path} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="2.8" strokeLinejoin="round" />
+                          <path d={geo.path} fill="none" stroke="#EDEDED" strokeOpacity="0.92" strokeWidth="1.25" strokeLinejoin="round" />
                         </g>
-                      </g>
-                    );
-                  })}
-                  {P.map((p, k) =>
-                    k === 0 ? null : (
-                      <circle
-                        key={k}
-                        ref={(el) => {
-                          dotEls.current[k] = el;
-                        }}
-                        cx={p.x}
-                        cy={p.y}
-                        r={1.9}
-                        fill={(p.trade?.r ?? 0) >= 0 ? '#F2F0EA' : '#8A8A8A'}
-                        opacity={0}
-                      />
-                    ),
-                  )}
-                </g>
 
-                {/* Glowing head */}
-                <g ref={headG} pointerEvents="none">
-                  <circle ref={haloRef} r={30} fill={`url(#${haloId})`} />
-                  <circle r={2.8} fill="#fff" />
-                </g>
-              </>
-            )}
+                        {/* Bright comet just behind the head */}
+                        <path ref={cometWide} fill="none" stroke={`url(#${cometId})`} strokeOpacity="0.28" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
+                        <path ref={cometCore} fill="none" stroke={`url(#${cometId})`} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
 
-            {n === 0 && (
-              <text x={geo.width / 2} y={geo.height / 2} textAnchor="middle" fontSize="13" fill="#5C5C5C">
-                No trades yet — add your first below.
-              </text>
-            )}
+                        {/* Flat continuation to today once drawn */}
+                        {done && P.length > 1 && (
+                          <line x1={P[P.length - 1].x} x2={geo.todayX} y1={P[P.length - 1].y} y2={P[P.length - 1].y} stroke="#fff" strokeOpacity="0.18" strokeDasharray="1 4" />
+                        )}
 
-            {/* Scrub surface */}
-            <rect
-              x={geo.m.l - 6}
-              y={0}
-              width={Math.max(0, geo.width - geo.m.l - geo.m.r + 12)}
-              height={geo.height - geo.m.b}
-              fill="transparent"
-              style={{ cursor: n ? 'ew-resize' : 'default', touchAction: 'pan-y' }}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
-            />
-          </svg>
-        )}
-      </div>
+                        {/* Trade points + labels (opacity/transform driven per frame) */}
+                        <g>
+                          {geo.labels.map((l) => {
+                            const color = l.positive ? '#F2F0EA' : '#8A8A8A';
+                            const leaderEndY = l.y - l.dir * (LABEL_H / 2);
+                            return (
+                              <g
+                                key={l.k}
+                                ref={(el) => {
+                                  labelEls.current[l.k] = el;
+                                }}
+                                opacity={0}
+                              >
+                                {l.level > 0 ? <line x1={l.px} y1={l.py + l.dir * 3} x2={l.x} y2={leaderEndY} stroke={color} strokeOpacity="0.25" strokeWidth="0.75" /> : <g />}
+                                <g>
+                                  <text textAnchor="middle" dy="0.34em" fontSize="10.5" fill={color} className="num" style={{ fontWeight: 400 }}>
+                                    {l.text}
+                                  </text>
+                                </g>
+                              </g>
+                            );
+                          })}
+                          {P.map((p, k) =>
+                            k === 0 ? null : (
+                              <circle
+                                key={k}
+                                ref={(el) => {
+                                  dotEls.current[k] = el;
+                                }}
+                                cx={p.x}
+                                cy={p.y}
+                                r={1.9}
+                                fill={(p.trade?.r ?? 0) >= 0 ? '#F2F0EA' : '#8A8A8A'}
+                                opacity={0}
+                              />
+                            ),
+                          )}
+                        </g>
+
+                        {/* Glowing head */}
+                        <g ref={headG} pointerEvents="none">
+                          <circle ref={haloRef} r={30} fill={`url(#${haloId})`} />
+                          <circle r={2.8} fill="#fff" />
+                        </g>
+                      </>
+                    )}
+
+                    {n === 0 && (
+                      <text x={geo.width / 2} y={geo.height / 2} textAnchor="middle" fontSize="13" fill="#5C5C5C">
+                        No trades yet — add your first below.
+                      </text>
+                    )}
+
+                    {/* Scrub surface */}
+                    <rect
+                      x={geo.m.l - 6}
+                      y={0}
+                      width={Math.max(0, geo.width - geo.m.l - geo.m.r + 12)}
+                      height={geo.height - geo.m.b}
+                      fill="transparent"
+                      style={{ cursor: n ? 'ew-resize' : 'default', touchAction: 'pan-y' }}
+                      onPointerDown={onPointerDown}
+                      onPointerMove={onPointerMove}
+                      onPointerUp={onPointerUp}
+                      onPointerCancel={onPointerUp}
+                    />
+                  </svg>
+                )}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="calendar"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8, transition: { duration: 0.4, ease } }}
+              transition={{ duration: 0.7, ease }}
+            >
+              {calendar}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </AutoHeight>
+    </div>
+  );
+}
+
+/** Chart | Calendar segmented toggle with a sliding pill. */
+function ViewToggle({ view, onChange }: { view: TradesViewMode; onChange: (v: TradesViewMode) => void }) {
+  const item = (v: TradesViewMode, label: string, icon: ReactNode) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={view === v}
+      onClick={() => onChange(v)}
+      className={`relative z-10 flex w-[104px] items-center justify-center gap-2 rounded-[4px] py-[7px] text-[12px] transition-colors duration-500 ${
+        view === v ? 'text-ink' : 'text-muted hover:text-fg'
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+  return (
+    <div className="relative inline-flex rounded-[6px] bg-[#0F0F0F] p-[3px] ring-1 ring-inset ring-[#262626]" role="tablist" aria-label="Trades view">
+      <span
+        aria-hidden
+        className="absolute bottom-[3px] left-[3px] top-[3px] w-[104px] rounded-[4px] bg-fg shadow-[0_0_14px_rgba(255,255,255,0.18)] transition-transform duration-700 ease-calm"
+        style={{ transform: view === 'calendar' ? 'translateX(104px)' : 'translateX(0)' }}
+      />
+      {item(
+        'chart',
+        'Chart',
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
+          <path d="M1.5 12.5 5.5 8l3 2.5 6-7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>,
+      )}
+      {item(
+        'calendar',
+        'Calendar',
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+          <rect x="1.5" y="2.5" width="13" height="12" rx="1.5" />
+          <path d="M1.5 6.5h13M5 1v3M11 1v3" strokeLinecap="round" />
+        </svg>,
+      )}
     </div>
   );
 }
