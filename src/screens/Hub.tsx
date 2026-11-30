@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion, type MotionStyle } from 'framer-motion';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import { useSettings } from '../db/settings';
+import { Monogram } from '../components/Monogram';
+import { Marquee } from '../components/Marquee';
+import { DitherFigure } from '../fx/DitherFigure';
+import { FxCanvas } from '../fx/FxCanvas';
+import type { PresetName } from '../fx/presets';
+import { sessionStatus, ukDateTime } from '../lib/market';
+import { useNow } from '../lib/hooks';
+import { fmtR } from '../lib/format';
+import { openView, useRoute, type ViewId } from '../lib/router';
+import { todayISO } from '../lib/dates';
+import { SettingsPanel } from '../components/SettingsPanel';
+import { ExpandedView } from '../views/ExpandedView';
+import { tradeStats } from '../lib/stats';
+import { toDisplay } from '../lib/currency';
+import { fmtMoney } from '../lib/format';
+
+export interface CardDef {
+  id: ViewId;
+  title: string;
+  numeral: string;
+  preset: PresetName;
+  desc: string;
+}
+
+export const CARDS: CardDef[] = [
+  { id: 'trades', title: 'Trades', numeral: 'I', preset: 'steppedLine', desc: 'Every trade, in order. The curve of the record.' },
+  { id: 'setups', title: 'Setups', numeral: 'II', preset: 'orbitIRLERL', desc: 'Two models. Nothing more.' },
+  { id: 'treasury', title: 'Treasury', numeral: 'III', preset: 'dotSphere', desc: 'What was paid. What was taken.' },
+  { id: 'oath', title: 'Oath', numeral: 'IV', preset: 'ditherBust', desc: 'The rules, kept daily.' },
+];
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+export function Hub({ onLock, leaving = false }: { onLock: () => void; leaving?: boolean }) {
+  const settings = useSettings();
+  const route = useRoute();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const cards = useMemo(() => CARDS.filter((c) => c.id !== 'oath' || settings.oathEnabled), [settings.oathEnabled]);
+  const open = route.view && cards.some((c) => c.id === route.view) ? route.view : null;
+  const n = cards.length;
+
+  // Lock page scroll while a view is open.
+  useEffect(() => {
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    return () => {
+      document.documentElement.style.overflow = '';
+    };
+  }, [open]);
+
+  const gridStyle = { '--n': n } as unknown as MotionStyle;
+
+  return (
+    <motion.div
+      className="relative flex min-h-screen flex-col overflow-x-hidden bg-ink [--g:16px] md:[--g:32px]"
+      style={gridStyle}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: leaving ? 0 : 1, transition: { duration: leaving ? 0.5 : 0.9 } }}
+    >
+      <BlueprintLines n={n} />
+
+      {/* Top bar */}
+      <div className="relative z-10 flex h-14 items-center justify-between border-b border-hair px-[calc(var(--g)+12px)]">
+        <div className="flex items-center gap-3">
+          <Monogram size={22} className="text-fg" />
+          <span className="label text-fg">Lucius</span>
+        </div>
+        <div className="flex items-center gap-1">
+          {settings.hasSampleData && (
+            <button onClick={() => setSettingsOpen(true)} className="mr-2 rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-muted ring-1 ring-inset ring-[#2A2A2A] transition-colors duration-300 hover:text-fg">
+              SAMPLE DATA
+            </button>
+          )}
+          <button className="btn-ghost" onClick={() => setSettingsOpen(true)}>
+            Settings
+          </button>
+          <button className="btn-ghost" onClick={onLock}>
+            Lock
+          </button>
+        </div>
+        <Crosses n={n} />
+      </div>
+
+      <Header n={n} paused={!!open || leaving} />
+
+      {/* Cards */}
+      <LayoutGroup>
+        <section className="relative z-10 grid grid-cols-1 border-b border-hair px-[var(--g)] md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]">
+          {cards.map((c, i) => (
+            <HubCard key={c.id} card={c} index={i} isOpen={open === c.id} paused={!!open || leaving} />
+          ))}
+          <Crosses n={n} />
+        </section>
+        <AnimatePresence>{open && <ExpandedView key={open} card={cards.find((c) => c.id === open)!} onClose={() => openView(null)} />}</AnimatePresence>
+      </LayoutGroup>
+
+      {/* Marquee */}
+      <div className="relative flex flex-1 items-end overflow-hidden pb-4 pt-6">
+        <Marquee className="w-full" />
+      </div>
+
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} onLock={onLock} />
+    </motion.div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Blueprint hairlines: vertical lines at every column boundary, full height.
+ * ------------------------------------------------------------------------- */
+function BlueprintLines({ n }: { n: number }) {
+  const xs = Array.from({ length: n + 1 }, (_, k) => k);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0" aria-hidden>
+      {xs.map((k) => (
+        <div
+          key={k}
+          className={`absolute inset-y-0 w-px bg-hair ${k === 0 || k === n ? '' : 'hidden md:block'}`}
+          style={{ left: `calc(var(--g) + (100% - 2 * var(--g)) * ${k} / ${n})` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Tiny registration crosses where the hairlines meet a section's bottom edge. */
+function Crosses({ n }: { n: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 hidden md:block" aria-hidden>
+      {Array.from({ length: n + 1 }, (_, k) => (
+        <svg
+          key={k}
+          width="9"
+          height="9"
+          viewBox="0 0 9 9"
+          className="absolute -bottom-[4.5px] -translate-x-1/2 text-[#3A3A3A]"
+          style={{ left: `calc(var(--g) + (100% - 2 * var(--g)) * ${k} / ${n} + 0.5px)` }}
+        >
+          <path d="M4.5 0v9M0 4.5h9" stroke="currentColor" strokeWidth="1" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Header
+ * ------------------------------------------------------------------------- */
+function Header({ n, paused }: { n: number; paused: boolean }) {
+  const now = useNow(20_000);
+  const { date, time } = ukDateTime(now);
+  const status = sessionStatus(now);
+  const month = todayISO().slice(0, 7);
+  const trades = useLiveQuery(() => db.trades.toArray(), []) ?? [];
+  const monthR = trades.filter((t) => t.date.startsWith(month)).reduce((a, t) => a + t.r, 0);
+
+  return (
+    <header className="relative z-10 border-b border-hair px-[var(--g)]">
+      {/* Faint dithered bust behind the right side */}
+      <div className="pointer-events-none absolute -top-14 bottom-0 right-[calc(var(--g)+2%)] w-[46%] opacity-[0.15] md:w-[38%]" aria-hidden>
+        <DitherFigure src={['/figures/bust', '/figures/statue']} fallback="bust" bustAngle={0.5} cell={4} align="bottom" paused={paused} delay={0.3} />
+      </div>
+      <div className="relative grid grid-cols-1 gap-8 py-12 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:py-14">
+        <motion.div
+          className="px-3"
+          style={{ gridColumn: `span ${Math.max(1, n - 1)} / span ${Math.max(1, n - 1)}` }}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease, delay: 0.1 }}
+        >
+          <h1 className="font-extralight leading-[0.86] tracking-tightest text-fg" style={{ fontSize: 'clamp(64px, 9.5vw, 156px)' }}>
+            Lucius.
+          </h1>
+          <div className="mt-5 flex items-center gap-3">
+            <span className="h-px w-8 bg-[#3A3A3A]" />
+            <p className="text-[13px] text-muted">Private trading hub — est. 2026</p>
+          </div>
+        </motion.div>
+        <motion.div
+          className="flex items-end px-3"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease, delay: 0.25 }}
+        >
+          <p className="max-w-[300px] text-[13px] leading-[1.7] text-muted">
+            <span className="text-fg/80">{date}</span>, <span className="num">{time}</span> UK.
+            <br />
+            <span className="inline-flex items-center gap-2">
+              <span className={`inline-block h-1.5 w-1.5 rounded-full ${status.londonOpen || status.nyOpen ? 'bg-fg shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-[#444]'}`} />
+              {status.label}
+            </span>
+            <br />
+            Net R this month: <span className={`num ${monthR >= 0 ? 'text-pos' : 'text-neg'}`}>{fmtR(monthR)}</span>
+          </p>
+        </motion.div>
+      </div>
+      <Crosses n={n} />
+    </header>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Card
+ * ------------------------------------------------------------------------- */
+function HubCard({ card, index, isOpen, paused }: { card: CardDef; index: number; isOpen: boolean; paused: boolean }) {
+  const [hover, setHover] = useState(false);
+  // Entrance animation only on the hub's first render — not when returning from a view.
+  const mountedOnce = useRef(false);
+  useEffect(() => {
+    mountedOnce.current = true;
+  }, []);
+  useEffect(() => {
+    if (isOpen) setHover(false);
+  }, [isOpen]);
+  return (
+    <div className="relative h-[340px] p-3 md:h-[clamp(320px,43vh,480px)]">
+      {isOpen ? (
+        <div className="h-full w-full rounded-card bg-card/30" />
+      ) : (
+        <motion.button
+          layoutId={`card-${card.id}`}
+          onClick={() => openView(card.id)}
+          onHoverStart={() => setHover(true)}
+          onHoverEnd={() => setHover(false)}
+          onFocus={() => setHover(true)}
+          onBlur={() => setHover(false)}
+          initial={mountedOnce.current ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease, delay: mountedOnce.current ? 0 : 0.15 + index * 0.08 }}
+          style={{ borderRadius: 6 }}
+          className="group relative block h-full w-full overflow-hidden bg-card text-left transition-colors duration-700 ease-calm hover:bg-card-hover focus-visible:bg-card-hover"
+          aria-label={`Open ${card.title}`}
+        >
+          <motion.span layoutId={`title-${card.id}`} className="absolute left-5 top-4 text-[15px] font-medium text-fg">
+            {card.title}
+          </motion.span>
+          <span className="label absolute right-5 top-[18px] text-faint transition-colors duration-700 group-hover:text-muted">{card.numeral}</span>
+          <motion.div layoutId={`fx-${card.id}`} className="absolute inset-x-[20%] inset-y-[20%]">
+            <FxCanvas preset={card.preset} speed={hover ? 1.4 : 1} paused={paused} />
+          </motion.div>
+          <div className="absolute bottom-4 left-5 right-5">
+            <p className="max-w-[260px] text-[12px] leading-[1.55] text-muted">{card.desc}</p>
+            <CardStat id={card.id} />
+          </div>
+        </motion.button>
+      )}
+    </div>
+  );
+}
+
+function CardStat({ id }: { id: ViewId }) {
+  const settings = useSettings();
+  const data = useLiveQuery(async () => {
+    if (id === 'trades' || id === 'setups') return { trades: await db.trades.toArray() };
+    if (id === 'treasury') return { ledger: await db.ledger.toArray(), accounts: await db.accounts.count() };
+    if (id === 'oath') return { rules: await db.oathRules.count() };
+    return {};
+  }, [id]);
+  if (!data) return <p className="mt-0.5 h-[18px]" />;
+  let text = '';
+  if (id === 'trades' && data.trades) {
+    const s = tradeStats(data.trades);
+    text = s.count ? `${s.count} trades · ${fmtR(s.totalR)}` : 'No trades yet';
+  } else if (id === 'setups' && data.trades) {
+    const a = data.trades.filter((t) => t.setup === 'IRL_ERL').length;
+    const b = data.trades.filter((t) => t.setup === 'ERL_IRL').length;
+    text = `IRL → ERL ${a} · ERL → IRL ${b}`;
+  } else if (id === 'treasury' && data.ledger) {
+    let net = 0;
+    for (const e of data.ledger) {
+      const v = toDisplay(e.amount, e.currency, settings);
+      net += e.kind === 'payout' ? v : -v;
+    }
+    text = `${data.accounts} accounts · ${fmtMoney(net, settings.currency, { sign: true })}`;
+  } else if (id === 'oath' && data.rules !== undefined) {
+    text = `${data.rules} rules`;
+  }
+  return <p className="num mt-0.5 h-[18px] text-[11px] text-faint">{text}</p>;
+}
