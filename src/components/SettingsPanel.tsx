@@ -3,12 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { saveSettings, useSettings } from '../db/settings';
 import { clearSampleData, seedSampleData } from '../db/seed';
 import { downloadBackup, importBackup, resetAll } from '../db/backup';
-import { changePasscode } from '../lib/auth';
 import { useEscape } from '../lib/hooks';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export function SettingsPanel({ open, onClose, onLock }: { open: boolean; onClose: () => void; onLock: () => void }) {
+export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEscape(onClose, open);
   return (
     <AnimatePresence>
@@ -31,7 +30,7 @@ export function SettingsPanel({ open, onClose, onLock }: { open: boolean; onClos
             role="dialog"
             aria-label="Settings"
           >
-            <Body onClose={onClose} onLock={onLock} />
+            <Body onClose={onClose} />
           </motion.aside>
         </>
       )}
@@ -39,7 +38,7 @@ export function SettingsPanel({ open, onClose, onLock }: { open: boolean; onClos
   );
 }
 
-function Body({ onClose, onLock }: { onClose: () => void; onLock: () => void }) {
+function Body({ onClose }: { onClose: () => void }) {
   const s = useSettings();
   const [msg, setMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -56,22 +55,6 @@ function Body({ onClose, onLock }: { onClose: () => void; onLock: () => void }) 
           Close
         </button>
       </div>
-
-      <Section title="Privacy">
-        <Row label="Auto-lock">
-          <select className="field" value={s.autoLockMinutes} onChange={(e) => saveSettings({ autoLockMinutes: Number(e.target.value) })}>
-            {[2, 5, 10, 15, 30, 60, 0].map((m) => (
-              <option key={m} value={m}>
-                {m === 0 ? 'Never' : `After ${m} min idle`}
-              </option>
-            ))}
-          </select>
-        </Row>
-        <PasscodeChange flash={flash} />
-        <button className="btn-ghost -ml-2.5 mt-1" onClick={onLock}>
-          Lock now
-        </button>
-      </Section>
 
       <Section title="Treasury">
         <Row label="Display currency">
@@ -132,7 +115,7 @@ function Body({ onClose, onLock }: { onClose: () => void; onLock: () => void }) 
               const f = e.target.files?.[0];
               e.target.value = '';
               if (!f) return;
-              if (!confirm('Importing replaces all current data (your passcode is kept). Continue?')) return;
+              if (!confirm('Importing replaces all current data. Continue?')) return;
               try {
                 await importBackup(await f.text());
                 flash('Backup imported.');
@@ -143,7 +126,7 @@ function Body({ onClose, onLock }: { onClose: () => void; onLock: () => void }) 
           />
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
-          Backups include trades, setups, treasury, oath and images. The passcode is never exported.
+          Backups include trades, setups, treasury, oath and images.
         </p>
 
         <div className="mt-6 flex items-center justify-between">
@@ -194,58 +177,9 @@ function Body({ onClose, onLock }: { onClose: () => void; onLock: () => void }) 
 
       <div className="mt-auto border-t border-hair px-6 py-4">
         <p className="h-4 text-[12px] text-muted">{msg}</p>
-        <p className="mt-2 text-[11px] leading-relaxed text-faint">
-          Privacy screen only — data is stored unencrypted in this browser’s IndexedDB. Not for deployment online without real authentication.
-        </p>
+        <p className="mt-2 text-[11px] leading-relaxed text-faint">Everything is stored locally in this browser’s IndexedDB.</p>
       </div>
     </div>
-  );
-}
-
-function PasscodeChange({ flash }: { flash: (m: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [cur, setCur] = useState('');
-  const [next, setNext] = useState('');
-  const [conf, setConf] = useState('');
-  const [err, setErr] = useState('');
-  if (!open)
-    return (
-      <Row label="Passcode">
-        <button className="btn-ghost ring-1 ring-inset ring-[#2A2A2A]" onClick={() => setOpen(true)}>
-          Change…
-        </button>
-      </Row>
-    );
-  return (
-    <form
-      className="mt-1 space-y-2 rounded-[6px] bg-[#141414] p-3"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setErr('');
-        if (next.length < 4) return setErr('Use at least 4 characters.');
-        if (next !== conf) return setErr('New passcodes don’t match.');
-        const ok = await changePasscode(cur, next);
-        if (!ok) return setErr('Current passcode is incorrect.');
-        setOpen(false);
-        setCur('');
-        setNext('');
-        setConf('');
-        flash('Passcode changed.');
-      }}
-    >
-      <input className="field w-full" type="password" placeholder="Current passcode" value={cur} onChange={(e) => setCur(e.target.value)} autoFocus />
-      <input className="field w-full" type="password" placeholder="New passcode" value={next} onChange={(e) => setNext(e.target.value)} />
-      <input className="field w-full" type="password" placeholder="Confirm new passcode" value={conf} onChange={(e) => setConf(e.target.value)} />
-      <p className="h-4 text-[11.5px] text-neg">{err}</p>
-      <div className="flex gap-2">
-        <button className="btn-solid" type="submit">
-          Save
-        </button>
-        <button className="btn-ghost" type="button" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-    </form>
   );
 }
 

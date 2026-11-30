@@ -35,6 +35,8 @@ export interface Geometry {
   height: number;
   m: { l: number; r: number; t: number; b: number };
   points: ChartPoint[];
+  /** Cumulative arc length (px) along the line at each point — drives constant-speed drawing. */
+  S: number[];
   path: string;
   area: string;
   labels: ChartLabel[];
@@ -96,6 +98,9 @@ export function buildGeometry(trades: Trade[], width: number, height: number, co
 
   const points: ChartPoint[] = cum.map((c, i) => ({ x: dayToX(days[i]), y: rToY(c), cum: c, day: days[i], trade: i ? trades[i - 1] : undefined }));
 
+  const S: number[] = [0];
+  for (let i = 1; i < points.length; i++) S.push(S[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+
   let path = '';
   points.forEach((p, i) => (path += `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`));
   const bottom = m.t + ih;
@@ -145,7 +150,7 @@ export function buildGeometry(trades: Trade[], width: number, height: number, co
 
   const labels = layoutLabels(points, m, width, height, compact);
 
-  return { width, height, m, points, path, area, labels, xTicks, yTicks, zeroY: rToY(0), todayX: dayToX(today + 1), dayToX, xToDay, firstDay: first };
+  return { width, height, m, points, S, path, area, labels, xTicks, yTicks, zeroY: rToY(0), todayX: dayToX(today + 1), dayToX, xToDay, firstDay: first };
 }
 
 /**
@@ -194,4 +199,50 @@ function layoutLabels(points: ChartPoint[], m: Geometry['m'], width: number, hei
     labels.push(best);
   }
   return labels;
+}
+
+/** Point on the line at arc length s (px), with interpolated cumulative R and day. */
+export function pointAtS(g: Geometry, s: number) {
+  const { points: P, S } = g;
+  if (P.length === 1 || s <= 0) return { x: P[0].x, y: P[0].y, cum: P[0].cum, day: P[0].day, seg: 0 };
+  const total = S[S.length - 1];
+  if (s >= total) {
+    const p = P[P.length - 1];
+    return { x: p.x, y: p.y, cum: p.cum, day: p.day, seg: P.length - 1 };
+  }
+  // Binary search for the segment containing s
+  let lo = 0;
+  let hi = S.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (S[mid] <= s) lo = mid;
+    else hi = mid;
+  }
+  const a = P[lo];
+  const b = P[hi];
+  const f = S[hi] > S[lo] ? (s - S[lo]) / (S[hi] - S[lo]) : 1;
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, cum: a.cum + (b.cum - a.cum) * f, day: a.day + (b.day - a.day) * f, seg: lo };
+}
+
+/** Arc length at screen x (the line is monotonic in x). */
+export function sAtX(g: Geometry, x: number) {
+  const { points: P, S } = g;
+  if (x <= P[0].x) return 0;
+  for (let i = 0; i < P.length - 1; i++) {
+    if (x <= P[i + 1].x) {
+      const span = P[i + 1].x - P[i].x;
+      return S[i] + (S[i + 1] - S[i]) * (span > 0 ? (x - P[i].x) / span : 1);
+    }
+  }
+  return S[S.length - 1];
+}
+
+/** Path for the trailing `len` px of the line behind arc length s (the bright "comet"). */
+export function trailPath(g: Geometry, s: number, len: number) {
+  const head = pointAtS(g, s);
+  const tail = pointAtS(g, Math.max(0, s - len));
+  let d = `M${tail.x.toFixed(2)} ${tail.y.toFixed(2)}`;
+  for (let i = tail.seg + 1; i <= head.seg; i++) d += `L${g.points[i].x.toFixed(2)} ${g.points[i].y.toFixed(2)}`;
+  d += `L${head.x.toFixed(2)} ${head.y.toFixed(2)}`;
+  return { d, tail, head };
 }

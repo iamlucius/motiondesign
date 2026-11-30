@@ -25,6 +25,8 @@ export interface SourceSpec {
   column?: ColumnOptions;
   /** Bust angle in radians (procedural bust fallback). */
   bustAngle?: number;
+  /** Optional crop of the source image, normalised [x, y, width, height] (0..1). */
+  crop?: [number, number, number, number];
 }
 
 export interface Raster {
@@ -92,13 +94,20 @@ export function columnImage(opts: ColumnOptions = {}): Promise<HTMLImageElement 
 }
 
 export type Drawable =
-  | { kind: 'image'; img: HTMLImageElement | HTMLCanvasElement; w: number; h: number; procedural: boolean }
+  | { kind: 'image'; img: HTMLImageElement | HTMLCanvasElement; w: number; h: number; procedural: boolean; crop?: { sx: number; sy: number; sw: number; sh: number } }
   | { kind: 'bust'; angle: number };
 
 /** Resolve a SourceSpec to something we can rasterize at any grid size. */
 export async function resolveSource(spec: SourceSpec): Promise<Drawable | null> {
   const img = await loadFirstImage(spec.src);
-  if (img) return { kind: 'image', img, w: img.naturalWidth, h: img.naturalHeight, procedural: false };
+  if (img) {
+    if (spec.crop) {
+      const [cx, cy, cw, ch] = spec.crop;
+      const crop = { sx: cx * img.naturalWidth, sy: cy * img.naturalHeight, sw: cw * img.naturalWidth, sh: ch * img.naturalHeight };
+      return { kind: 'image', img, w: crop.sw, h: crop.sh, procedural: false, crop };
+    }
+    return { kind: 'image', img, w: img.naturalWidth, h: img.naturalHeight, procedural: false };
+  }
   const fb = spec.fallback ?? 'column';
   if (fb === 'bust') return { kind: 'bust', angle: spec.bustAngle ?? 0.42 };
   if (fb === 'column') {
@@ -130,7 +139,8 @@ export function rasterize(d: Drawable, cols: number, rows: number, fit: Fit = 'c
   const dh = d.h * s;
   const dx = (cols - dw) / 2;
   const dy = align === 'bottom' ? rows - dh : align === 'top' ? 0 : (rows - dh) / 2;
-  g.drawImage(d.img, dx, dy, dw, dh);
+  if (d.crop) g.drawImage(d.img, d.crop.sx, d.crop.sy, d.crop.sw, d.crop.sh, dx, dy, dw, dh);
+  else g.drawImage(d.img, dx, dy, dw, dh);
   const data = g.getImageData(0, 0, cols, rows).data;
   const n = cols * rows;
   const lum = new Float32Array(n);

@@ -2,7 +2,7 @@
 
 A private, single-user trading dashboard. It runs only on your machine.
 
-It has a lock screen and a hub with three cards (four if you turn on Oath). Each card opens into its own view:
+It opens on a home screen: the dithered *Creation of Adam* arms under a faint “Trading Hub”. Click (or press Enter) and the arms slide apart to either side, revealing the hub. The hub has three cards (four if you turn on Oath), and each card opens into its own view:
 
 - **Trades.** An animated equity curve that replays every trade, plus the trade log.
 - **Setups.** Your two models, IRL → ERL and ERL → IRL, as editable templates with live stats.
@@ -23,7 +23,7 @@ npm install
 npm run dev          # → http://localhost:5173
 ```
 
-On first launch you set a passcode, and sample data is loaded so everything animates.
+On first launch, sample data is loaded so everything animates. There's no passcode: the app opens straight to the home screen.
 
 Production build:
 
@@ -32,18 +32,20 @@ npm run build        # type-checks, then builds to dist/
 npm run preview      # → http://localhost:4173
 ```
 
-Open it via `http://localhost`. Browsers only allow the secure passcode hashing on `localhost` or `https`.
-
 The effects test bench is at **`/lab`** (`http://localhost:5173/lab`).
 
-## Your statue and column images
+## Home screen
 
-Put them in **`public/figures/`**. See [`public/figures/README.md`](public/figures/README.md) for the exact names:
+The arms come from **`public/figures/creation-of-adam.jpg`** (1500 × 500). They're re-dithered into animated white dots that assemble on load, shimmer and push away from the cursor. The image is split into two halves at the gap between the fingertips (pixel 764). Each half rides on its own panel, and the panels slide apart to reveal the hub.
+
+To use a different image of the same kind, replace that file and update `SPLIT` (and `IMG_W` / `IMG_H` if the size changes) at the top of `src/screens/Home.tsx`.
+Click the **Lucius** monogram in the hub's top bar to go back to the home screen.
+
+## Other figures
+
+The faint bust behind the hub header comes from **`public/figures/`**. See [`public/figures/README.md`](public/figures/README.md):
 
 ```
-public/figures/column-1.png   lock screen, left (tallest)
-public/figures/column-2.png   lock screen, middle
-public/figures/column-3.png   lock screen, right (shortest)
 public/figures/bust.png       faint figure behind the hub header
 public/figures/statue.png     used if there's no bust
 ```
@@ -52,31 +54,17 @@ public/figures/statue.png     used if there's no bust
 If an image is missing, a procedural fluted column or bust is drawn instead.
 Reload the page after adding images, and check them at `/lab`.
 
-## Change your passcode
-
-**Hub → Settings → Privacy → Passcode → Change…**. Enter your current passcode, then the new one twice.
-
-The auto-lock delay is set in the same section. The default is 10 minutes idle.
-
-**Forgot it?** Everything is local, so you can reset just the passcode and keep your data:
-1. Open DevTools, then go to Application → IndexedDB → `lucius` → `settings`.
-2. Delete the row with key `passcode`.
-3. Reload, and you'll be asked to set a new one.
-
-This also shows why the lock is **a privacy screen, not security**. See below.
-
 ## Data
 
-- **Export / Import JSON:** Settings → Data. The backup includes trades, setups, accounts and ledger, oath and images (as data URLs). The passcode hash is never exported. Importing replaces all current data and keeps your current passcode.
+- **Export / Import JSON:** Settings → Data. The backup includes trades, setups, accounts and ledger, oath and images (as data URLs). Importing replaces all current data.
 - **Sample data:** the top bar shows a `Sample data` chip while it's loaded. Clear it in Settings → Data. This removes only the sample rows.
 - **Currency:** GBP by default. Each treasury entry is entered in GBP or USD. The display currency and the manual USD → GBP rate are in Settings → Treasury.
-- **Motion:** System, Reduced or Full, in Settings → Hub. Reduced motion shows still frames and skips the replay animation.
+- **Motion:** System, Reduced or Full, in Settings → Hub. Reduced motion shows still frames, opens the home screen instantly and skips the replay animation.
 
-## ⚠️ Privacy note
+## Privacy note
 
-The passcode is stored as a salted PBKDF2-SHA256 hash. **But your data in IndexedDB is not encrypted.** Anyone with access to this browser profile can read it.
-The lock screen only stops casual eyes. **If you ever deploy this online, it needs real authentication** (server-side sessions, rate limiting, HTTPS, encrypted storage).
-See the comments in `src/lib/auth.ts`.
+Everything stays in this browser's IndexedDB, unencrypted, and there's no lock. Anyone who can use this browser profile can open the hub.
+If you ever deploy it online, add real authentication first.
 
 ## Project layout
 
@@ -89,10 +77,10 @@ src/
     column.ts          procedural Corinthian column (SVG → canvas → dither fallback)
     bust.ts            procedural bust (SDF ray-marcher)
     presets/           steppedLine · orbitIRLERL · dotSphere · ditherBust
-  screens/             LockScreen · Hub · Lab
+  screens/             Home (Creation of Adam doors) · Hub · Lab
   views/               TradesView (EquityReplay, TradesTable) · SetupsView · TreasuryView · OathView
   db/                  Dexie schema, settings, seed data, backup
-  lib/                 auth (passcode), market sessions (UK time), stats, formatting, router
+  lib/                 market sessions (UK time), stats, formatting, router
 public/figures/        your images
 ```
 

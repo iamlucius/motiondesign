@@ -37,7 +37,7 @@ const dataUrlToBlob = async (url: string) => {
   return new Blob([bytes], { type: mime });
 };
 
-/** Export everything except the passcode hash. */
+/** Export everything (except the internal 'seeded' flag). */
 export async function exportBackup(): Promise<Backup> {
   const [trades, setups, accounts, ledger, oathRules, oathLogs, images, settings] = await Promise.all([
     db.trades.toArray(),
@@ -85,7 +85,7 @@ export async function downloadBackup() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Replace all data with the backup. The current passcode is kept. */
+/** Replace all data with the backup. */
 export async function importBackup(json: string) {
   const data = JSON.parse(json) as Backup;
   if (data?.app !== 'lucius' || !Array.isArray(data.trades)) throw new Error('Not a LUCIUS backup file.');
@@ -107,7 +107,7 @@ export async function importBackup(json: string) {
   await saveSettings({ ...(data.settings ?? {}), seeded: true });
 }
 
-/** Wipe all data (keeps the passcode). */
+/** Wipe all data. */
 export async function resetAll() {
   await db.transaction('rw', [db.trades, db.setups, db.accounts, db.ledger, db.oathRules, db.oathLogs, db.images], async () => {
     await Promise.all([db.trades.clear(), db.setups.clear(), db.accounts.clear(), db.ledger.clear(), db.oathRules.clear(), db.oathLogs.clear(), db.images.clear()]);

@@ -15,6 +15,12 @@ export interface DitherFigureProps {
   fallback?: Fallback;
   column?: ColumnOptions;
   bustAngle?: number;
+  /** Crop of the source image, normalised [x, y, width, height]. */
+  crop?: [number, number, number, number];
+  /** Cursor push radius in px. */
+  pushRadius?: number;
+  /** Seconds for the assemble-in. */
+  assembleDuration?: number;
   cell?: number;
   fit?: Fit;
   align?: Align;

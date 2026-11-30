@@ -9,7 +9,7 @@ import { DitherFigure } from '../fx/DitherFigure';
 import { FxCanvas } from '../fx/FxCanvas';
 import type { PresetName } from '../fx/presets';
 import { sessionStatus, ukDateTime } from '../lib/market';
-import { useNow } from '../lib/hooks';
+import { useNow, useReducedMotion } from '../lib/hooks';
 import { fmtR } from '../lib/format';
 import { openView, useRoute, type ViewId } from '../lib/router';
 import { todayISO } from '../lib/dates';
@@ -36,7 +36,11 @@ export const CARDS: CardDef[] = [
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export function Hub({ onLock, leaving = false }: { onLock: () => void; leaving?: boolean }) {
+/**
+ * The hub. It sits underneath the home screen from the start; `revealed` turns
+ * true as the arms part, which wakes the canvases and plays the entrance.
+ */
+export function Hub({ revealed, onHome }: { revealed: boolean; onHome: () => void }) {
   const settings = useSettings();
   const route = useRoute();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -55,20 +59,15 @@ export function Hub({ onLock, leaving = false }: { onLock: () => void; leaving?:
   const gridStyle = { '--n': n } as unknown as MotionStyle;
 
   return (
-    <motion.div
-      className="relative flex min-h-screen flex-col overflow-x-hidden bg-ink [--g:16px] md:[--g:32px]"
-      style={gridStyle}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: leaving ? 0 : 1, transition: { duration: leaving ? 0.5 : 0.9 } }}
-    >
+    <motion.div className="relative flex min-h-screen flex-col overflow-x-hidden bg-ink [--g:16px] md:[--g:32px]" style={gridStyle} aria-hidden={!revealed}>
       <BlueprintLines n={n} />
 
       {/* Top bar */}
       <div className="relative z-10 flex h-14 items-center justify-between border-b border-hair px-[calc(var(--g)+12px)]">
-        <div className="flex items-center gap-3">
-          <Monogram size={22} className="text-fg" />
-          <span className="label text-fg">Lucius</span>
-        </div>
+        <button onClick={onHome} className="group -ml-1.5 flex items-center gap-3 rounded-[4px] px-1.5 py-1" aria-label="Back to the home screen" title="Home screen">
+          <Monogram size={22} className="text-fg transition-opacity duration-500 group-hover:opacity-70" />
+          <span className="label text-fg transition-opacity duration-500 group-hover:opacity-70">Lucius</span>
+        </button>
         <div className="flex items-center gap-1">
           {settings.hasSampleData && (
             <button onClick={() => setSettingsOpen(true)} className="mr-2 rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-muted ring-1 ring-inset ring-[#2A2A2A] transition-colors duration-300 hover:text-fg">
@@ -78,20 +77,17 @@ export function Hub({ onLock, leaving = false }: { onLock: () => void; leaving?:
           <button className="btn-ghost" onClick={() => setSettingsOpen(true)}>
             Settings
           </button>
-          <button className="btn-ghost" onClick={onLock}>
-            Lock
-          </button>
         </div>
         <Crosses n={n} />
       </div>
 
-      <Header n={n} paused={!!open || leaving} />
+      <Header n={n} paused={!!open || !revealed} revealed={revealed} />
 
       {/* Cards */}
       <LayoutGroup>
         <section className="relative z-10 grid grid-cols-1 border-b border-hair px-[var(--g)] md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]">
           {cards.map((c, i) => (
-            <HubCard key={c.id} card={c} index={i} isOpen={open === c.id} paused={!!open || leaving} />
+            <HubCard key={c.id} card={c} index={i} isOpen={open === c.id} paused={!!open || !revealed} revealed={revealed} />
           ))}
           <Crosses n={n} />
         </section>
@@ -103,7 +99,7 @@ export function Hub({ onLock, leaving = false }: { onLock: () => void; leaving?:
         <Marquee className="w-full" />
       </div>
 
-      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} onLock={onLock} />
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </motion.div>
   );
 }
@@ -149,7 +145,12 @@ function Crosses({ n }: { n: number }) {
 /* ----------------------------------------------------------------------------
  * Header
  * ------------------------------------------------------------------------- */
-function Header({ n, paused }: { n: number; paused: boolean }) {
+// Entrance: plays as the arms part (the doors take ~0.35s to start moving).
+const hiddenUp = { opacity: 0, y: 14 };
+const shown = { opacity: 1, y: 0 };
+
+function Header({ n, paused, revealed }: { n: number; paused: boolean; revealed: boolean }) {
+  const reduced = useReducedMotion();
   const now = useNow(20_000);
   const { date, time } = ukDateTime(now);
   const status = sessionStatus(now);
@@ -167,11 +168,11 @@ function Header({ n, paused }: { n: number; paused: boolean }) {
         <motion.div
           className="px-3"
           style={{ gridColumn: `span ${Math.max(1, n - 1)} / span ${Math.max(1, n - 1)}` }}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, ease, delay: 0.1 }}
+          initial={hiddenUp}
+          animate={revealed ? shown : hiddenUp}
+          transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.75 : 0 }}
         >
-          <h1 className="font-extralight leading-[0.86] tracking-tightest text-fg" style={{ fontSize: 'clamp(64px, 9.5vw, 156px)' }}>
+          <h1 className="font-serif font-light italic leading-[0.8] text-fg" style={{ fontSize: 'clamp(76px, 11.5vw, 188px)', letterSpacing: '-0.012em' }}>
             Lucius.
           </h1>
           <div className="mt-5 flex items-center gap-3">
@@ -181,9 +182,9 @@ function Header({ n, paused }: { n: number; paused: boolean }) {
         </motion.div>
         <motion.div
           className="flex items-end px-3"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, ease, delay: 0.25 }}
+          initial={hiddenUp}
+          animate={revealed ? shown : hiddenUp}
+          transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.9 : 0 }}
         >
           <p className="max-w-[300px] text-[13px] leading-[1.7] text-muted">
             <span className="text-fg/80">{date}</span>, <span className="num">{time}</span> UK.
@@ -205,9 +206,10 @@ function Header({ n, paused }: { n: number; paused: boolean }) {
 /* ----------------------------------------------------------------------------
  * Card
  * ------------------------------------------------------------------------- */
-function HubCard({ card, index, isOpen, paused }: { card: CardDef; index: number; isOpen: boolean; paused: boolean }) {
+function HubCard({ card, index, isOpen, paused, revealed }: { card: CardDef; index: number; isOpen: boolean; paused: boolean; revealed: boolean }) {
   const [hover, setHover] = useState(false);
-  // Entrance animation only on the hub's first render — not when returning from a view.
+  const reduced = useReducedMotion();
+  // Entrance plays when the hub is revealed — not when the card returns from its view.
   const mountedOnce = useRef(false);
   useEffect(() => {
     mountedOnce.current = true;
@@ -227,9 +229,12 @@ function HubCard({ card, index, isOpen, paused }: { card: CardDef; index: number
           onHoverEnd={() => setHover(false)}
           onFocus={() => setHover(true)}
           onBlur={() => setHover(false)}
-          initial={mountedOnce.current ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease, delay: mountedOnce.current ? 0 : 0.15 + index * 0.08 }}
+          initial={mountedOnce.current ? false : { opacity: 0, y: 22 }}
+          animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 }}
+          transition={{
+            layout: { duration: 0.8, ease },
+            default: { duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !isOpen && !reduced ? 0.95 + index * 0.1 : 0 },
+          }}
           style={{ borderRadius: 6 }}
           className="group relative block h-full w-full overflow-hidden bg-card text-left transition-colors duration-700 ease-calm hover:bg-card-hover focus-visible:bg-card-hover"
           aria-label={`Open ${card.title}`}

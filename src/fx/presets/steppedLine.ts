@@ -25,9 +25,9 @@ export function steppedLine(): FxInstance {
   const pops: Pop[] = [];
   let t = 0;
   let seed = 7;
-  const DRAW = 2.8;
-  const HOLD = 1.1;
-  const FADE = 0.9;
+  const DRAW = 3.8;
+  const HOLD = 1.4;
+  const FADE = 1.1;
   const CYCLE = DRAW + HOLD + FADE;
 
   function generate() {

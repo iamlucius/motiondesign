@@ -97,15 +97,7 @@ export interface SettingRow {
   value: unknown;
 }
 
-export interface PasscodeRecord {
-  salt: string; // base64
-  hash: string; // base64
-  iterations: number;
-  algo: 'PBKDF2-SHA256' | 'SHA256-iter';
-}
-
 export interface Settings {
-  autoLockMinutes: number; // 0 = never
   currency: Currency;
   /** 1 USD = x GBP */
   usdToGbp: number;
@@ -116,7 +108,6 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  autoLockMinutes: 10,
   currency: 'GBP',
   usdToGbp: 0.79,
   oathEnabled: false,

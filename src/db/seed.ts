@@ -156,6 +156,8 @@ export function ensureInitialised(): Promise<void> {
 }
 
 async function initialise() {
+  // The passcode lock was removed; drop any old hash left from earlier versions.
+  await db.settings.delete('passcode');
   const s = await getSettings();
   for (const id of ['IRL_ERL', 'ERL_IRL'] as SetupId[]) {
     if (!(await db.setups.get(id))) await db.setups.put(blankSetup(id));
