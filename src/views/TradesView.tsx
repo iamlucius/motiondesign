@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { chronological, streakLabel, tradeStats } from '../lib/stats';
@@ -6,6 +6,7 @@ import { fmtR, pct } from '../lib/format';
 import { EquityReplay, type TradesViewMode } from './trades/EquityReplay';
 import { TradeCalendar } from './trades/TradeCalendar';
 import { useLocalPref } from '../lib/hooks';
+import { PosterDialog } from '../poster/PosterDialog';
 import { TradesTable } from './trades/TradesTable';
 
 export default function TradesView() {
@@ -14,13 +15,30 @@ export default function TradesView() {
   const stats = useMemo(() => tradeStats(trades ?? []), [trades]);
   // Remember Chart vs Calendar per browser.
   const [view, setView] = useLocalPref<TradesViewMode>('lucius.trades.view', 'chart', ['chart', 'calendar']);
+  const [posterOpen, setPosterOpen] = useState(false);
 
   if (!trades) return <div className="h-[70vh]" />;
 
   return (
     <div className="relative pb-24">
       <div className="relative px-[var(--g)]">
-        <EquityReplay trades={trades} view={view} onViewChange={setView} calendar={<TradeCalendar trades={trades} />} />
+        <EquityReplay
+          trades={trades}
+          view={view}
+          onViewChange={setView}
+          calendar={<TradeCalendar trades={trades} />}
+          actions={
+            <button onClick={() => setPosterOpen(true)} className="btn-ghost flex items-center gap-2 py-[7px] ring-1 ring-inset ring-[#262626]" title="Create a monthly poster">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+                <rect x="2.5" y="1.5" width="11" height="13" rx="1" />
+                <circle cx="8" cy="6.5" r="2" />
+                <path d="M5 12.5h6" strokeLinecap="round" />
+              </svg>
+              Poster
+            </button>
+          }
+        />
+        <PosterDialog open={posterOpen} onClose={() => setPosterOpen(false)} trades={trades} />
       </div>
 
       {/* Stat strip — plain text, no boxes */}

@@ -52,12 +52,15 @@ export function EquityReplay({
   view = 'chart',
   onViewChange,
   calendar,
+  actions,
 }: {
   trades: Trade[];
   view?: TradesViewMode;
   onViewChange?: (v: TradesViewMode) => void;
   /** Rendered in place of the chart when `view` is 'calendar'. */
   calendar?: ReactNode;
+  /** Extra header actions, shown beside the Chart | Calendar toggle in both views. */
+  actions?: ReactNode;
 }) {
   const [boxRef, size] = useMeasure<HTMLDivElement>();
   const tradesRef = useRef(trades);
@@ -348,6 +351,7 @@ export function EquityReplay({
               ↻ Replay
             </button>
           </div>
+          {actions}
           {onViewChange && <ViewToggle view={view} onChange={onViewChange} />}
         </div>
       </div>
