@@ -20,7 +20,11 @@ npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
 PREVIEW_PID=$!
 sleep 2
 
-node "$HERE/prep.cjs" "$WORK/profile"                 # sample data, setup done
+if [ "$STORY" = "trades" ]; then
+  node "$HERE/prep.cjs" "$WORK/profile" --oath        # sample data, setup done, all four cards
+else
+  node "$HERE/prep.cjs" "$WORK/profile"               # sample data, setup done
+fi
 if [ "$STORY" = "trades" ]; then
   node "$HERE/capture-trades.cjs" "$WORK/profile" "$WORK/frames"
 else

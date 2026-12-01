@@ -1,5 +1,5 @@
 /**
- * Short cut (no sound): home screen opens → cursor hovers the cards → clicks
+ * Short cut (no sound): home screen opens → cursor hovers the four cards → clicks
  * Trades → the equity curve draws up → hold → end.
  * Same deterministic 60fps method as capture.cjs (see vtime.js).
  * Usage: node capture-trades.cjs <profile-dir> <frames-dir>   (app served at http://localhost:4173)
@@ -84,9 +84,18 @@ const DT = 1000 / FPS;
   await moveTo(720, 640, 1.1, { bend: 0.05 });
   await hold(1.3); // cards stagger in
 
-  /* 3 ─ Hover the cards */
-  let c = await center('button[aria-label="Open Treasury"]', 0.5, 0.45);
-  await moveTo(c.x, c.y, 1.0);
+  /* 3 ─ Hover the cards, right to left: Oath, Treasury, Setups, Trades */
+  let c;
+  if (await page.locator('button[aria-label="Open Oath"]').count()) {
+    c = await center('button[aria-label="Open Oath"]', 0.5, 0.45);
+    await moveTo(c.x, c.y, 1.0);
+    await hold(0.8);
+    c = await center('button[aria-label="Open Treasury"]', 0.5, 0.45);
+    await moveTo(c.x, c.y, 0.8);
+  } else {
+    c = await center('button[aria-label="Open Treasury"]', 0.5, 0.45);
+    await moveTo(c.x, c.y, 1.0);
+  }
   await hold(0.8);
   c = await center('button[aria-label="Open Setups"]', 0.5, 0.45);
   await moveTo(c.x, c.y, 0.8);
