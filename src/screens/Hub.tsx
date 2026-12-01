@@ -5,6 +5,7 @@ import { db } from '../db/db';
 import { useSettings } from '../db/settings';
 import { Monogram } from '../components/Monogram';
 import { Marquee } from '../components/Marquee';
+import { FitTitle } from '../components/FitTitle';
 import { DitherFigure } from '../fx/DitherFigure';
 import { FxCanvas } from '../fx/FxCanvas';
 import type { PresetName } from '../fx/presets';
@@ -197,24 +198,22 @@ function Header({ n, paused, revealed, settings }: { n: number; paused: boolean;
       <div className="pointer-events-none absolute -top-14 bottom-0 right-[calc(var(--g)+2%)] w-[46%] opacity-[0.15] md:w-[38%]" aria-hidden>
         <DitherFigure src={['/figures/bust', '/figures/statue']} fallback="bust" bustAngle={0.5} cell={4} align="bottom" paused={paused} delay={0.3} />
       </div>
-      <div className="relative grid grid-cols-1 gap-8 py-12 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:py-14">
+      <div className="relative grid grid-cols-1 gap-y-8 py-12 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] md:gap-y-0 md:py-14">
+        {/* Title sits in the first column's box (between the first two hairlines). */}
         <motion.div
-          className="px-3"
-          style={{ gridColumn: `span ${Math.max(1, n - 1)} / span ${Math.max(1, n - 1)}` }}
+          className="min-w-0 px-3"
           initial={hiddenUp}
           animate={revealed ? shown : hiddenUp}
           transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.75 : 0 }}
         >
-          <h1 className="font-serif font-light italic leading-[0.8] text-fg" style={{ fontSize: 'clamp(76px, 11.5vw, 188px)', letterSpacing: '-0.012em' }}>
-            {settings.appName}.
-          </h1>
+          <FitTitle text={`${settings.appName}.`} min={44} max={150} className="font-serif font-light italic leading-[0.8] text-fg" style={{ letterSpacing: '-0.012em' }} />
           <div className="mt-5 flex items-center gap-3">
             <span className="h-px w-8 bg-[#3A3A3A]" />
             <p className="text-[13px] text-muted">{settings.tagline}</p>
           </div>
         </motion.div>
         <motion.div
-          className="flex items-end px-3"
+          className="flex items-end px-3 md:[grid-column-start:var(--n)]"
           initial={hiddenUp}
           animate={revealed ? shown : hiddenUp}
           transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.9 : 0 }}
