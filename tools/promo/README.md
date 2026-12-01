@@ -11,5 +11,8 @@ The storyboard (what's clicked, where and when) lives in `capture.cjs`. Edit it 
 ```bash
 npm i -D playwright && npx playwright install chromium   # once
 pip install numpy                                         # once
-tools/promo/render.sh                                     # → lucius-promo-1080p60.mp4
+tools/promo/render.sh                                     # → lucius-promo-1080p60.mp4 (full cut, with sound)
+STORY=trades tools/promo/render.sh                        # → lucius-trades-1080p60.mp4 (short, silent)
 ```
+
+The short cut's storyboard is in `capture-trades.cjs`. The home screen opens, the cursor hovers over the cards, then it clicks into Trades and holds once the curve finishes drawing.

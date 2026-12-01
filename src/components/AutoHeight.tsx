@@ -13,12 +13,23 @@ export function AutoHeight({ children, className = '', duration = 0.7 }: { child
   const inner = useRef<HTMLDivElement>(null);
   const [h, setH] = useState<number | 'auto'>('auto');
   const [animating, setAnimating] = useState(false);
+  // The first measurement is applied instantly: animating from 'auto' makes Framer
+  // measure the current height visually, which is wrong while a parent is mid
+  // scale-animation (e.g. a card expanding into its view). Only later changes animate.
+  const [settled, setSettled] = useState(false);
   const reduced = useReducedMotion();
 
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      setH(el.offsetHeight);
+      if (first) {
+        first = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)));
+      }
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -29,7 +40,7 @@ export function AutoHeight({ children, className = '', duration = 0.7 }: { child
       style={{ overflow: animating ? 'hidden' : 'visible' }}
       initial={false}
       animate={{ height: h }}
-      transition={reduced ? { duration: 0 } : { duration, ease }}
+      transition={reduced || !settled ? { duration: 0 } : { duration, ease }}
       onAnimationStart={() => setAnimating(true)}
       onAnimationComplete={() => setAnimating(false)}
     >

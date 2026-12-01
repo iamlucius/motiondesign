@@ -3,11 +3,14 @@
 #
 # Needs: Node 18+, Playwright with Chromium (npm i -D playwright && npx playwright install chromium),
 #        Python 3 with numpy, and ffmpeg.
-# Usage:  tools/promo/render.sh [output.mp4]
+# Usage:  tools/promo/render.sh [output.mp4]                  full cut with sound
+#         STORY=trades tools/promo/render.sh [output.mp4]     short silent cut: home → cards → Trades replay
 set -euo pipefail
+STORY="${STORY:-full}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-OUT="${1:-$ROOT/lucius-promo-1080p60.mp4}"
+if [ "$STORY" = "trades" ]; then DEFAULT_OUT="$ROOT/lucius-trades-1080p60.mp4"; else DEFAULT_OUT="$ROOT/lucius-promo-1080p60.mp4"; fi
+OUT="${1:-$DEFAULT_OUT}"
 WORK="$(mktemp -d)"
 trap 'kill ${PREVIEW_PID:-0} 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -18,13 +21,21 @@ PREVIEW_PID=$!
 sleep 2
 
 node "$HERE/prep.cjs" "$WORK/profile"                 # sample data, setup done
-node "$HERE/capture.cjs" "$WORK/profile" "$WORK/frames" # ~5 min: 1 frame = exactly 1/60 s
-python3 "$HERE/sound.py" "$WORK/events.json" "$WORK/soundtrack.wav"
+if [ "$STORY" = "trades" ]; then
+  node "$HERE/capture-trades.cjs" "$WORK/profile" "$WORK/frames"
+else
+  node "$HERE/capture.cjs" "$WORK/profile" "$WORK/frames"   # ~5 min: 1 frame = exactly 1/60 s
+  python3 "$HERE/sound.py" "$WORK/events.json" "$WORK/soundtrack.wav"
+fi
 
 DUR=$(python3 -c "import json;e=json.load(open('$WORK/events.json'));print(e['frames']/e['fps'])")
-FO=$(python3 -c "print(round($DUR-1.4,3))")
-ffmpeg -y -hide_banner -v error -framerate 60 -i "$WORK/frames/f%05d.png" -i "$WORK/soundtrack.wav" \
-  -filter_complex "[0:v]fade=t=in:st=0:d=0.4,fade=t=out:st=$FO:d=1.4,format=yuv420p[v]" \
-  -map "[v]" -map 1:a -c:v libx264 -preset slow -crf 17 -profile:v high -level 4.2 -r 60 \
-  -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest "$OUT"
+FO=$(python3 -c "print(round($DUR-1.2,3))")
+VF="[0:v]fade=t=in:st=0:d=0.4,fade=t=out:st=$FO:d=1.2,format=yuv420p[v]"
+X264=(-c:v libx264 -preset slow -crf 17 -profile:v high -level 4.2 -r 60 -movflags +faststart)
+if [ "$STORY" = "trades" ]; then
+  ffmpeg -y -hide_banner -v error -framerate 60 -i "$WORK/frames/f%05d.png" -filter_complex "$VF" -map "[v]" -an "${X264[@]}" "$OUT"
+else
+  ffmpeg -y -hide_banner -v error -framerate 60 -i "$WORK/frames/f%05d.png" -i "$WORK/soundtrack.wav" -filter_complex "$VF" \
+    -map "[v]" -map 1:a "${X264[@]}" -c:a aac -b:a 256k -ar 48000 -shortest "$OUT"
+fi
 echo "Wrote $OUT"

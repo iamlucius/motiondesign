@@ -111,11 +111,11 @@
   // Per-frame probe: equity-replay trade dots that are visible (for sound sync).
   window.__probe = () => {
     const svg = document.querySelector('svg[aria-label^="Equity curve"]');
-    if (!svg) return { dots: 0 };
+    if (!svg) return { dots: 0, total: 0 };
     const dots = svg.querySelectorAll('circle[r="1.9"]');
     let n = 0; let last = null;
     for (const d of dots) if (d.getAttribute('opacity') !== '0') { n++; last = d; }
     const h = svg.getBoundingClientRect().height || 1;
-    return { dots: n, pos: last ? last.getAttribute('fill') !== '#8A8A8A' : null, level: last ? 1 - (+last.getAttribute('cy')) / h : null };
+    return { dots: n, total: dots.length, pos: last ? last.getAttribute('fill') !== '#8A8A8A' : null, level: last ? 1 - (+last.getAttribute('cy')) / h : null };
   };
 })();
