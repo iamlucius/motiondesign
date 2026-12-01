@@ -1,87 +1,87 @@
 # LUCIUS — Private Trading Hub
 
-A private, single-user trading dashboard. It runs only on your machine.
+A private, local-first trading journal. It opens on a home screen: the dithered *Creation of Adam* arms under a faint "Trading Hub". Click (or press Enter) and the arms part to reveal the hub. The hub has up to four cards, and each opens into its own view:
 
-It opens on a home screen: the dithered *Creation of Adam* arms under a faint “Trading Hub”. Click (or press Enter) and the arms slide apart to either side, revealing the hub. The hub has three cards (four if you turn on Oath), and each card opens into its own view:
-
-- **Trades.** An animated equity curve that replays every trade, or (via the **Chart | Calendar** toggle) a monthly P&L calendar in R, plus the trade log.
-- **Setups.** Your two models, IRL → ERL and ERL → IRL, as editable templates with live stats.
-- **Treasury.** Evaluation costs against payouts, per account.
+- **Trades.** An animated equity-curve replay of every trade, or a monthly P&L calendar in R (use the **Chart | Calendar** toggle), plus the trade log.
+- **Setups.** Your models (as many as you like), each with editable rules, a checklist, example charts and live stats.
+- **Treasury.** Evaluation costs against payouts per prop-firm account, in any of GBP / USD / EUR / AUD / CAD / CHF.
 - **Oath** (optional). Your trading rules, marked kept or broken each day, with streaks.
 
-Built with Vite, React, TypeScript, Tailwind and Framer Motion. Effects are drawn on HTML canvas.
-All data is stored in IndexedDB (via Dexie) in your browser. There is no backend, no analytics and no external requests. The fonts are bundled locally.
+Built with Vite, React, TypeScript, Tailwind and Framer Motion; effects are drawn on canvas. All data lives in IndexedDB (via Dexie) in the browser. There's no backend, no analytics and no tracking, and the fonts are bundled.
 
 ---
 
 ## Run it
 
-Requires Node 18+.
+Requires Node 18+ (20+ recommended).
 
 ```bash
 npm install
 npm run dev          # → http://localhost:5173
-```
-
-On first launch, sample data is loaded so everything animates. There's no passcode: the app opens straight to the home screen.
-
-Production build:
-
-```bash
 npm run build        # type-checks, then builds to dist/
-npm run preview      # → http://localhost:4173
+npm run preview      # → http://localhost:4173 (production build, works offline once loaded)
 ```
 
-The effects test bench is at **`/lab`** (`http://localhost:5173/lab`).
+On a fresh install, sample data is loaded and a short **setup wizard** runs: name, models, markets, money, look. Existing journals upgrade automatically and skip the wizard.
 
-## Home screen
+The effects test bench is at `/lab`.
 
-The arms come from **`public/figures/creation-of-adam.jpg`** (1500 × 500). They're re-dithered into animated white dots that assemble on load, shimmer and push away from the cursor. The image is split into two halves at the gap between the fingertips (pixel 764). Each half rides on its own panel, and the panels slide apart to reveal the hub.
+## Two builds: yours and the one you sell
 
-To use a different image of the same kind, replace that file and update `SPLIT` (and `IMG_W` / `IMG_H` if the size changes) at the top of `src/screens/Home.tsx`.
-Click the **Lucius** monogram in the hub's top bar to go back to the home screen.
+| | Your copy | The sold build |
+|---|---|---|
+| Config | nothing | `VITE_LICENSING=lemonsqueezy` + store/product ids (see `.env.example`) |
+| Without a key | full app | **demo**: sample data, read-only, `Unlock` button |
+| With a key | — | full app; the setup wizard runs after activation |
 
-## Other figures
+Licensing uses Lemon Squeezy licence keys. The browser calls `/api/licenses/*`, a small Cloudflare Pages Function (`functions/api/licenses/[action].js`) that forwards to Lemon Squeezy and re-checks the key belongs to your product. The app re-checks the key about once a week, so a refunded key returns to the demo. Offline, it keeps working.
 
-The faint bust behind the hub header comes from **`public/figures/`**. See [`public/figures/README.md`](public/figures/README.md):
+> It's a client-side check, so a determined developer could bypass it. That's the usual trade-off for a one-time-fee app with no accounts.
 
-```
-public/figures/bust.png       faint figure behind the hub header
-public/figures/statue.png     used if there's no bust
-```
+**Step-by-step launch guide: [`docs/LAUNCH.md`](docs/LAUNCH.md)** (domain, Lemon Squeezy, Cloudflare Pages, testing, legal review).
 
-`.png`, `.webp`, `.jpg` and `.jpeg` all work. Cut-out PNGs on a transparent background dither best.
-If an image is missing, a procedural fluted column or bust is drawn instead.
-Reload the page after adding images, and check them at `/lab`.
+## Customising
 
-## Data
+Everything lives in **Settings**:
 
-- **Export / Import JSON:** Settings → Data. The backup includes trades, setups, accounts and ledger, oath and images (as data URLs). Importing replaces all current data.
-- **Sample data:** the top bar shows a `Sample data` chip while it's loaded. Clear it in Settings → Data. This removes only the sample rows.
-- **Currency:** GBP by default. Each treasury entry is entered in GBP or USD. The display currency and the manual USD → GBP rate are in Settings → Treasury.
-- **Motion:** System, Reduced or Full, in Settings → Hub. Reduced motion shows still frames, opens the home screen instantly and skips the replay animation.
+- **Branding:** name (also the monogram initial and page title), tagline, home-screen title, marquee words, and the home image. Upload any wide image; the split between its two halves is detected automatically and adjustable.
+- **Look:** accent colour, which cards appear, and motion (System / Reduced / Full).
+- **Markets:** your time zone and the sessions to watch (any zone, any hours).
+- **Money:** display currency and manual exchange rates.
+- **Data:** export/import JSON, sample data, run the setup wizard again, storage status, and erase.
+- **Licence** (sold build): status, check now, deactivate this device.
 
-## Privacy note
+Models are added, renamed and removed in the **Setups** view. Each model's schematic arrow can point inside → out, outside → in, or not at all.
 
-Everything stays in this browser's IndexedDB, unencrypted, and there's no lock. Anyone who can use this browser profile can open the hub.
-If you ever deploy it online, add real authentication first.
+## Data and privacy
+
+- Everything is stored in this browser's IndexedDB, on this device. Export a backup from Settings → Data now and then; a `BACK UP` chip appears in the top bar after two weeks without one.
+- On first entry the app asks the browser to keep its storage permanently. Settings → Data shows the status.
+- It's an installable app with offline support (`public/manifest.webmanifest`, `public/sw.js`).
+- There's no passcode, so anyone who can use this browser profile can open it.
+
+## Legal pages
+
+Drafts are at `/legal/terms`, `/legal/privacy`, `/legal/refunds` and `/legal/disclaimer` (`src/screens/Legal.tsx`). They're written for a UK seller using a merchant of record and fill in your business name and email from env vars. They show a "Draft" banner until `VITE_LEGAL_REVIEWED=true`. **They are not legal advice; have them reviewed before launch.**
+
+## Images
+
+- `public/figures/creation-of-adam.jpg`: the home screen (or upload your own in Settings).
+- `public/figures/bust.*` / `statue.*`: the faint figure behind the hub header (falls back to a drawn bust). See [`public/figures/README.md`](public/figures/README.md).
 
 ## Project layout
 
 ```
 src/
-  fx/                  shared canvas engine (one rAF loop, 60fps cap, pauses off-screen / hidden tab)
-    engine.ts          ticker, motion preference, dot batching, glow sprites
-    DitherFigure.tsx   <DitherFigure src mode="dots|ascii" /> — Bayer 4×4 dither, assemble, flicker, cursor push
-    dither.ts          image loading, rasterising, levels, ordered dithering
-    column.ts          procedural Corinthian column (SVG → canvas → dither fallback)
-    bust.ts            procedural bust (SDF ray-marcher)
-    presets/           steppedLine · orbitIRLERL · dotSphere · ditherBust
-  screens/             Home (Creation of Adam doors) · Hub · Lab
-  views/               TradesView (EquityReplay, TradesTable) · SetupsView · TreasuryView · OathView
-  db/                  Dexie schema, settings, seed data, backup
-  lib/                 market sessions (UK time), stats, formatting, router
-public/figures/        your images
+  fx/                  canvas engine, <DitherFigure>, presets (steppedLine · orbitIRLERL · dotSphere · ditherBust)
+  screens/             Home · Hub · SetupWizard · Legal · Lab
+  views/               TradesView (EquityReplay, TradeCalendar, TradesTable) · SetupsView · TreasuryView · OathView
+  licence/             licence.ts (Lemon Squeezy) · guard.ts (demo write-guard) · LicenceDialog
+  db/                  Dexie schema + migrations, settings, models, seed data, backup
+  lib/                 market sessions & time zones, stats, currency, formatting, storage, router
+functions/api/licenses Cloudflare Pages Function: licence proxy
+public/                manifest, service worker, icons, _headers, figures
+docs/LAUNCH.md         launch checklist
 ```
 
-Keyboard: **Esc** closes the topmost layer (lightbox, then view, then settings). In the lightbox, ← / → navigate.
+Keyboard: **Esc** closes the topmost layer; on the home screen **Enter** opens the hub.

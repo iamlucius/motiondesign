@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FxCanvas } from '../fx/FxCanvas';
 import { useEscape } from '../lib/hooks';
 import type { CardDef } from '../screens/Hub';
+import { modelsLine, useSetups } from '../db/setups';
 
 const TradesView = lazy(() => import('./TradesView'));
 const SetupsView = lazy(() => import('./SetupsView'));
@@ -17,6 +18,8 @@ const ease = [0.22, 1, 0.36, 1] as const;
  */
 export function ExpandedView({ card, onClose }: { card: CardDef; onClose: () => void }) {
   useEscape(onClose);
+  const setups = useSetups();
+  const desc = card.id === 'setups' ? modelsLine(setups?.length ?? 2) : card.desc;
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scroller.current?.focus({ preventScroll: true });
@@ -57,7 +60,7 @@ export function ExpandedView({ card, onClose }: { card: CardDef; onClose: () => 
               animate={{ opacity: 1, transition: { delay: 0.45, duration: 0.6 } }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
             >
-              {card.numeral} · {card.desc}
+              {card.numeral} · {desc}
             </motion.span>
             <motion.div layoutId={`fx-${card.id}`} className="ml-auto h-12 w-[88px] shrink-0">
               <FxCanvas preset={card.preset} />

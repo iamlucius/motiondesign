@@ -1,4 +1,4 @@
-import type { Currency } from '../db/types';
+import { CURRENCY_SYMBOL, type Currency } from '../db/types';
 
 export const MINUS = '−';
 
@@ -18,7 +18,6 @@ export function fmtRFixed(r: number, digits = 1): string {
   return `${pre}${Math.abs(r).toFixed(digits)}R`;
 }
 
-const SYMBOL: Record<Currency, string> = { GBP: '£', USD: '$' };
 
 export function fmtMoney(v: number, cur: Currency, opts: { sign?: boolean; decimals?: number } = {}): string {
   const { sign = false, decimals } = opts;
@@ -26,7 +25,7 @@ export function fmtMoney(v: number, cur: Currency, opts: { sign?: boolean; decim
   const d = decimals ?? (abs >= 100 || Number.isInteger(Math.round(abs * 100) / 100) ? 0 : 2);
   const body = abs.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
   const pre = v < -0.004 ? MINUS : sign && v > 0.004 ? '+' : '';
-  return `${pre}${SYMBOL[cur]}${body}`;
+  return `${pre}${CURRENCY_SYMBOL[cur] ?? ''}${body}`;
 }
 
 /** 100000 → "100k", 1500000 → "1.5M" */

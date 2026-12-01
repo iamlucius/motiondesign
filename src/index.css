@@ -23,6 +23,7 @@
   --pos: #e6e3dc;
   --neg: #8a8a8a;
   --accent: #a9b4d0;
+  --accent-rgb: 169 180 208;
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

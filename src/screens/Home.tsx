@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { DitherFigure } from '../fx/DitherFigure';
-import { useElementSize, useReducedMotion } from '../lib/hooks';
+import { useElementSize, useImageUrl, useReducedMotion } from '../lib/hooks';
+import type { HomeImage } from '../db/types';
 
-/** Source image and where its two hands separate (the gap between the fingertips). */
-const SRC = '/figures/creation-of-adam';
-const IMG_W = 1500;
-const IMG_H = 500;
-const SPLIT = 764 / IMG_W;
-/** Fingertip height within the image (for the spark on click). */
-const TIP_Y = 290 / IMG_H;
+/** Default image and where its two hands separate (the gap between the fingertips). */
+const DEFAULT_IMAGE = { src: '/figures/creation-of-adam.jpg', width: 1500, height: 500, split: 764 / 1500, tipY: 290 / 500 };
 
 const doorEase = [0.76, 0, 0.24, 1] as const;
 const calm = [0.22, 1, 0.36, 1] as const;
@@ -20,7 +16,11 @@ const calm = [0.22, 1, 0.36, 1] as const;
  * sides like two doors, revealing the hub beneath. `open` controls the state;
  * setting it back to false closes the doors again.
  */
-export function Home({ open, onEnter }: { open: boolean; onEnter: () => void }) {
+export function Home({ open, onEnter, title = 'Trading Hub', image }: { open: boolean; onEnter: () => void; title?: string; image?: HomeImage }) {
+  const customUrl = useImageUrl(image?.kind === 'custom' ? image.imageId : null);
+  const img =
+    image?.kind === 'custom' && customUrl ? { src: customUrl, width: image.width, height: image.height, split: image.split, tipY: 0.5 } : DEFAULT_IMAGE;
+  const { src: SRC, width: IMG_W, height: IMG_H, split: SPLIT, tipY: TIP_Y } = img;
   const [ref, size] = useElementSize<HTMLDivElement>();
   const reduced = useReducedMotion();
   // Once fully open, hide the layer entirely (and stop drawing its canvases).
@@ -158,7 +158,7 @@ export function Home({ open, onEnter }: { open: boolean; onEnter: () => void }) 
             animate={open ? { opacity: 0, y: -8, filter: 'blur(4px)' } : { opacity: 0.34, y: 0, filter: 'blur(0px)' }}
             transition={open ? { duration: 0.45, ease: calm } : { duration: 1.6, ease: calm, delay: 0.9 }}
           >
-            Trading Hub
+            {title}
           </motion.h1>
 
           {/* A whisper of a hint */}

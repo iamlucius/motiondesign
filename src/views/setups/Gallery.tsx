@@ -74,7 +74,7 @@ export function Gallery({ doc }: { doc: SetupDoc }) {
           }}
         />
       </div>
-      <Lightbox ids={doc.imageIds} index={open} onClose={() => setOpen(null)} onDelete={remove} caption={doc.id === 'IRL_ERL' ? 'IRL → ERL' : 'ERL → IRL'} />
+      <Lightbox ids={doc.imageIds} index={open} onClose={() => setOpen(null)} onDelete={remove} caption={doc.name || 'Model'} />
     </div>
   );
 }

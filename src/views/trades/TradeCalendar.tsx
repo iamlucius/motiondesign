@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, type MotionStyle } from 'framer-motion';
-import { SETUP_LABEL, type Trade } from '../../db/types';
+import type { Trade } from '../../db/types';
+import { useSetupLabels } from '../../db/setups';
 import { dayNum, fromDayNum, isoDate, todayISO } from '../../lib/dates';
 import { fmtR, fmtRFixed, pct } from '../../lib/format';
 import { AutoHeight } from '../../components/AutoHeight';
@@ -62,6 +63,7 @@ export function TradeCalendar({ trades }: { trades: Trade[] }) {
   const [dir, setDir] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const reduced = useReducedMotion();
+  const setupLabel = useSetupLabels();
 
   const byDay = useMemo(() => {
     const map = new Map<string, DayData>();
@@ -263,7 +265,7 @@ export function TradeCalendar({ trades }: { trades: Trade[] }) {
                     transition={{ duration: 0.45, ease, delay: 0.08 + i * 0.05 }}
                   >
                     <span className="truncate text-fg">{t.instrument}</span>
-                    <span className="text-muted">{SETUP_LABEL[t.setup]}</span>
+                    <span className="truncate text-muted">{setupLabel(t.setup)}</span>
                     <span className="text-muted">{t.direction === 'long' ? 'Long' : 'Short'}</span>
                     <span className={`num text-right ${t.r >= 0 ? 'text-pos' : 'text-neg'}`}>{fmtR(t.r, { digits: 2 })}</span>
                     <span className="truncate text-faint">{t.notes || '—'}</span>

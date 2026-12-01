@@ -1,5 +1,6 @@
-/** LUCIUS monogram — a thin-stroke circle, a serifed "L" and a laurel. */
-export function Monogram({ size = 64, className = '' }: { size?: number; className?: string }) {
+/** Monogram — a thin-stroke circle, a serif initial and a laurel. */
+export function Monogram({ size = 64, className = '', letter = 'L' }: { size?: number; className?: string; letter?: string }) {
+  const ch = (letter.trim()[0] ?? 'L').toUpperCase();
   const leaves = (side: 1 | -1) => {
     const out = [];
     for (let i = 0; i < 7; i++) {
@@ -14,12 +15,20 @@ export function Monogram({ size = 64, className = '' }: { size?: number; classNa
     return out;
   };
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-label="Lucius monogram" role="img">
+    <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-label={`${ch} monogram`} role="img">
       <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" strokeWidth="0.8" />
       <circle cx="50" cy="50" r="43.5" fill="none" stroke="currentColor" strokeWidth="0.35" opacity="0.5" />
-      {/* L */}
-      <path d="M43 29 V67 H62" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="square" />
-      <path d="M39 29 H47 M62 63.5 V67" fill="none" stroke="currentColor" strokeWidth="0.9" />
+      {/* Initial */}
+      {ch === 'L' ? (
+        <>
+          <path d="M43 29 V67 H62" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="square" />
+          <path d="M39 29 H47 M62 63.5 V67" fill="none" stroke="currentColor" strokeWidth="0.9" />
+        </>
+      ) : (
+        <text x="50" y="52" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontFamily="'Cormorant Garamond', Georgia, serif" fontWeight="300" fontSize="46">
+          {ch}
+        </text>
+      )}
       {/* Laurel */}
       <g opacity="0.85">
         <path d="M50 87 A37 37 0 0 1 22 70" fill="none" stroke="currentColor" strokeWidth="0.5" />

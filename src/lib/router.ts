@@ -3,12 +3,16 @@ import { useEffect, useState } from 'react';
 export type ViewId = 'trades' | 'setups' | 'treasury' | 'oath';
 const VIEWS: ViewId[] = ['trades', 'setups', 'treasury', 'oath'];
 
-function read(): { lab: boolean; view: ViewId | null } {
+const LEGAL = ['terms', 'privacy', 'disclaimer', 'refunds'];
+
+function read(): { lab: boolean; view: ViewId | null; legal: string | null } {
   const path = location.pathname.replace(/\/+$/, '');
   const hash = location.hash.replace(/^#\/?/, '');
   const lab = path.endsWith('/lab') || hash === 'lab';
   const view = (VIEWS as string[]).includes(hash) ? (hash as ViewId) : null;
-  return { lab, view };
+  const m = /\/legal(?:\/([a-z]+))?$/.exec(path);
+  const legal = m ? (LEGAL.includes(m[1] ?? '') ? m[1]! : 'terms') : null;
+  return { lab, view, legal };
 }
 
 /** Tiny hash router: #/trades, #/setups, #/treasury, #/oath, #/lab (or /lab). */

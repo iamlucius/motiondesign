@@ -332,7 +332,7 @@ export function EquityReplay({
         </div>
         <div className="mx-2 hidden h-[clamp(52px,6vw,96px)] w-px self-center bg-[#2A2A2A] md:block" />
         <div>
-          <p className="label mb-3 text-[#6f7790]">Total R to date</p>
+          <p className="label mb-3 text-accent/60">Total R to date</p>
           <p className="num whitespace-nowrap font-extralight leading-[0.9] tracking-tightest text-accent" style={{ fontSize: 'clamp(40px, 6.4vw, 104px)' }}>
             <span ref={rEl}>0.0R</span>
           </p>

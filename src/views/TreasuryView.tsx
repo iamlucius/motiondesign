@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'framer-motion';
 import { db } from '../db/db';
 import { useSettings } from '../db/settings';
-import { STATUS_LABEL, type Account, type AccountStatus, type Currency, type LedgerEntry, type LedgerKind, type Settings } from '../db/types';
+import { CURRENCIES, STATUS_LABEL, type Account, type AccountStatus, type Currency, type LedgerEntry, type LedgerKind, type Settings } from '../db/types';
 import { toDisplay } from '../lib/currency';
 import { fmtMoney, fmtSize } from '../lib/format';
 import { fmtDate, todayISO } from '../lib/dates';
@@ -104,10 +104,7 @@ export default function TreasuryView() {
       <p className="num px-3 pt-8 text-[13px] text-muted">
         {bought} bought · {passed} passed · {blown} blown · {funded} funded · {paidOut} paid out
       </p>
-      <p className="px-3 pt-2 text-[11px] text-faint">
-        Amounts shown in {cur}
-        {cur === 'GBP' ? ` · USD converted at ${settings.usdToGbp}` : ` · GBP converted at ${(1 / settings.usdToGbp).toFixed(4)}`} (change in Settings).
-      </p>
+      <p className="px-3 pt-2 text-[11px] text-faint">Amounts shown in {cur}. Other currencies are converted at the manual rates in Settings → Money.</p>
     </div>
   );
 }
@@ -184,18 +181,13 @@ function parseSize(s: string): number {
 
 function CurrencyToggle({ value, onChange }: { value: Currency; onChange: (c: Currency) => void }) {
   return (
-    <div className="inline-flex rounded-[4px] bg-field p-0.5 ring-1 ring-inset ring-[#2A2A2A]">
-      {(['GBP', 'USD'] as Currency[]).map((c) => (
-        <button
-          type="button"
-          key={c}
-          onClick={() => onChange(c)}
-          className={`rounded-[3px] px-2 py-[3px] text-[11.5px] transition-colors duration-300 ${value === c ? 'bg-fg text-ink' : 'text-muted hover:text-fg'}`}
-        >
-          {c === 'GBP' ? '£' : '$'}
-        </button>
+    <select className="field num w-[76px] py-[5px] text-[12px]" value={value} onChange={(e) => onChange(e.target.value as Currency)} aria-label="Currency">
+      {CURRENCIES.map((c) => (
+        <option key={c} value={c}>
+          {c}
+        </option>
       ))}
-    </div>
+    </select>
   );
 }
 

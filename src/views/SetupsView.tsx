@@ -1,37 +1,66 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'framer-motion';
 import { db } from '../db/db';
-import { SETUP_LABEL, SETUP_LONG, type ChecklistItem, type SetupDoc, type SetupId, type Trade } from '../db/types';
+import type { ChecklistItem, SetupDirection, SetupDoc, Trade } from '../db/types';
 import { EditableText } from '../components/EditableText';
 import { Sparkline } from '../components/Sparkline';
 import { SetupSchematic } from './setups/SetupSchematic';
 import { Gallery } from './setups/Gallery';
 import { equitySeries, tradeStats } from '../lib/stats';
 import { fmtR, pct, uid } from '../lib/format';
-import { blankSetup } from '../db/seed';
+import { blankSetup, newSetupId } from '../db/seed';
+import { useSetups } from '../db/setups';
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const ease = [0.22, 1, 0.36, 1] as const;
 
 export default function SetupsView() {
-  const docs = useLiveQuery(() => db.setups.toArray(), []);
+  const setups = useSetups();
   const trades = useLiveQuery(() => db.trades.toArray(), []);
-  if (!docs || !trades) return <div className="h-[70vh]" />;
-  const get = (id: SetupId) => docs.find((d) => d.id === id) ?? blankSetup(id);
+  if (!setups || !trades) return <div className="h-[70vh]" />;
+
+  const addModel = async () => {
+    const order = setups.length ? Math.max(...setups.map((s) => s.order)) + 1 : 0;
+    await db.setups.put(blankSetup(newSetupId(), { name: '', subtitle: '', direction: 'none', order }));
+  };
 
   return (
     <div className="px-[var(--g)] pb-24">
       <div className="grid grid-cols-1 lg:grid-cols-2">
-        {(['IRL_ERL', 'ERL_IRL'] as SetupId[]).map((id, i) => (
-          <SetupPanel key={id} doc={get(id)} trades={trades} index={i} />
-        ))}
+        <AnimatePresence initial={false}>
+          {setups.map((doc, i) => (
+            <motion.div
+              key={doc.id}
+              layout="position"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.3 } }}
+              transition={{ duration: 0.7, ease }}
+              className={`border-hair ${i % 2 === 0 ? 'lg:border-r' : ''} ${i > 0 ? 'border-t' : ''} ${i === 1 ? 'lg:border-t-0' : ''}`}
+            >
+              <SetupPanel doc={doc} trades={trades} index={i} total={setups.length} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+      <div className="border-t border-hair px-3 py-8">
+        <button onClick={addModel} className="group flex items-center gap-3 text-[14px] text-muted transition-colors duration-500 hover:text-fg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full text-[16px] font-extralight ring-1 ring-inset ring-[#2A2A2A] transition-colors duration-500 group-hover:ring-[#4A4A4A]">
+            +
+          </span>
+          Add a model
+        </button>
       </div>
     </div>
   );
 }
 
-function SetupPanel({ doc, trades, index }: { doc: SetupDoc; trades: Trade[]; index: number }) {
+function SetupPanel({ doc, trades, index, total }: { doc: SetupDoc; trades: Trade[]; index: number; total: number }) {
   const mine = useMemo(() => trades.filter((t) => t.setup === doc.id), [trades, doc.id]);
   const stats = useMemo(() => tradeStats(mine), [mine]);
   const series = useMemo(() => equitySeries(mine), [mine]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Partial, atomic updates so fields edited in quick succession never overwrite each other.
   const save = async (patch: Partial<SetupDoc>) => {
@@ -40,18 +69,41 @@ function SetupPanel({ doc, trades, index }: { doc: SetupDoc; trades: Trade[]; in
   };
   const setItems = (checklist: ChecklistItem[]) => save({ checklist });
 
+  const remove = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      setTimeout(() => setConfirmDelete(false), 4000);
+      return;
+    }
+    await db.transaction('rw', db.setups, db.images, async () => {
+      await db.images.bulkDelete(doc.imageIds);
+      await db.setups.delete(doc.id);
+    });
+  };
+
   return (
-    <section className={`border-hair px-3 py-10 md:px-8 ${index === 0 ? 'lg:border-r lg:pl-3' : 'border-t lg:border-t-0 lg:pr-3'}`}>
-      <div className="mb-2 flex items-baseline justify-between gap-4">
-        <h2 className="font-extralight leading-none tracking-tightest text-fg" style={{ fontSize: 'clamp(40px, 4.6vw, 72px)' }}>
-          {SETUP_LABEL[doc.id]}
-        </h2>
-        <span className="label text-faint">{index === 0 ? 'Model I' : 'Model II'}</span>
+    <section className={`px-3 py-10 md:px-8 ${index % 2 === 0 ? 'lg:pl-3' : 'lg:pr-3'}`}>
+      <div className="mb-2 flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <EditableText
+            multiline={false}
+            className="font-extralight leading-[1.05] tracking-tightest text-fg [font-size:clamp(40px,4.6vw,72px)]"
+            value={doc.name}
+            placeholder="[Model name]"
+            onSave={(v) => save({ name: v })}
+            ariaLabel="Model name"
+          />
+        </div>
+        <span className="label shrink-0 pt-3 text-faint">Model {ROMAN[index] ?? index + 1}</span>
       </div>
-      <p className="text-[12.5px] text-muted">{SETUP_LONG[doc.id]}</p>
+      <EditableText multiline={false} className="text-[12.5px] text-muted" value={doc.subtitle} placeholder="[What the name stands for]" onSave={(v) => save({ subtitle: v })} />
 
       <div className="mt-8 rounded-[6px] bg-[#0E0E0E] px-4 py-5">
-        <SetupSchematic id={doc.id} />
+        <SetupSchematic key={doc.direction} direction={doc.direction} />
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <span className="label text-[9.5px] text-faint">Draw</span>
+          <DirectionPicker value={doc.direction} onChange={(direction) => save({ direction })} />
+        </div>
       </div>
 
       {/* Live stats */}
@@ -164,8 +216,37 @@ function SetupPanel({ doc, trades, index }: { doc: SetupDoc; trades: Trade[]; in
         </div>
 
         <Gallery doc={doc} />
+
+        {total > 1 && (
+          <div className="flex justify-end pt-2">
+            <button onClick={remove} className={`text-[11.5px] transition-colors hover:text-fg ${confirmDelete ? 'text-fg' : 'text-faint'}`}>
+              {confirmDelete ? (mine.length ? `Remove this model? Its ${mine.length} trades will show as “Removed model”.` : 'Remove this model?') : 'Remove model'}
+            </button>
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+function DirectionPicker({ value, onChange }: { value: SetupDirection; onChange: (d: SetupDirection) => void }) {
+  const opts: { v: SetupDirection; label: string }[] = [
+    { v: 'out', label: 'Inside → out' },
+    { v: 'in', label: 'Outside → in' },
+    { v: 'none', label: 'No arrow' },
+  ];
+  return (
+    <div className="inline-flex rounded-[5px] bg-[#0A0A0A] p-0.5 ring-1 ring-inset ring-[#222]">
+      {opts.map((o) => (
+        <button
+          key={o.v}
+          onClick={() => onChange(o.v)}
+          className={`rounded-[4px] px-2.5 py-1 text-[11px] transition-colors duration-300 ${value === o.v ? 'bg-fg text-ink' : 'text-muted hover:text-fg'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

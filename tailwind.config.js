@@ -14,7 +14,8 @@ export default {
         faint: '#5A5A5A',
         pos: '#E6E3DC',
         neg: '#8A8A8A',
-        accent: '#A9B4D0',
+        // Set at runtime from Settings → Look (see App.tsx).
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
         ghost: '#1C1C1C',
       },
       fontFamily: {

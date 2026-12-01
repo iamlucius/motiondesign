@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { db } from '../../db/db';
-import { SETUP_LABEL, type Direction, type SetupId, type Trade } from '../../db/types';
+import type { Direction, SetupId, Trade } from '../../db/types';
+import { useSetupLabels, useSetups } from '../../db/setups';
 import { fmtDate, todayISO } from '../../lib/dates';
 import { fmtR } from '../../lib/format';
 import { storeImage } from '../../lib/hooks';
@@ -65,6 +66,7 @@ export function TradesTable({ trades }: { trades: Trade[] }) {
 
 function Row({ t, no, onEdit, onShot }: { t: Trade; no: number; onEdit: () => void; onShot: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const label = useSetupLabels();
   useEffect(() => {
     if (!confirm) return;
     const id = setTimeout(() => setConfirm(false), 3000);
@@ -75,7 +77,7 @@ function Row({ t, no, onEdit, onShot }: { t: Trade; no: number; onEdit: () => vo
       <span className="num text-faint">{String(no).padStart(2, '0')}</span>
       <span className="num text-fg/90">{fmtDate(t.date)}</span>
       <span className="truncate text-fg">{t.instrument}</span>
-      <span className="text-muted">{SETUP_LABEL[t.setup]}</span>
+      <span className="truncate text-muted">{label(t.setup)}</span>
       <span className="text-muted">{t.direction === 'long' ? 'Long' : 'Short'}</span>
       <span className={`num text-right ${t.r >= 0 ? 'text-pos' : 'text-neg'}`}>{fmtR(t.r, { digits: 2 })}</span>
       <span className="hidden truncate text-muted md:block" title={t.notes}>
@@ -113,7 +115,12 @@ function Row({ t, no, onEdit, onShot }: { t: Trade; no: number; onEdit: () => vo
 function TradeForm({ trade, instruments, onDone }: { trade?: Trade; instruments: string[]; onDone: () => void }) {
   const [date, setDate] = useState(trade?.date ?? todayISO());
   const [instrument, setInstrument] = useState(trade?.instrument ?? '');
-  const [setup, setSetup] = useState<SetupId>(trade?.setup ?? 'IRL_ERL');
+  const setups = useSetups() ?? [];
+  const [setup, setSetup] = useState<SetupId>(trade?.setup ?? '');
+  // Default to the first model once they've loaded.
+  useEffect(() => {
+    if (!setup && setups.length) setSetup(setups[0].id);
+  }, [setup, setups]);
   const [direction, setDirection] = useState<Direction>(trade?.direction ?? 'long');
   const [r, setR] = useState(trade ? String(trade.r) : '');
   const [notes, setNotes] = useState(trade?.notes ?? '');
@@ -130,6 +137,7 @@ function TradeForm({ trade, instruments, onDone }: { trade?: Trade; instruments:
     if (!date) return setErr('Date required.');
     if (!instrument.trim()) return setErr('Instrument required.');
     if (!Number.isFinite(rv)) return setErr('R result must be a number, e.g. 2.1 or -1.');
+    if (!setup) return setErr('Add a model in Setups first.');
     let screenshotId = removeShot ? undefined : trade?.screenshotId;
     if (file) {
       if (trade?.screenshotId) await db.images.delete(trade.screenshotId);
@@ -168,9 +176,13 @@ function TradeForm({ trade, instruments, onDone }: { trade?: Trade; instruments:
           </datalist>
         </Field>
         <Field label="Setup">
-          <select className="field w-[130px]" value={setup} onChange={(e) => setSetup(e.target.value as SetupId)}>
-            <option value="IRL_ERL">IRL → ERL</option>
-            <option value="ERL_IRL">ERL → IRL</option>
+          <select className="field w-[150px]" value={setup} onChange={(e) => setSetup(e.target.value as SetupId)}>
+            {setups.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name || 'Untitled model'}
+              </option>
+            ))}
+            {trade && !setups.some((m) => m.id === trade.setup) && <option value={trade.setup}>Removed model</option>}
           </select>
         </Field>
         <Field label="Direction">

@@ -1,13 +1,14 @@
 import { motion } from 'framer-motion';
-import type { SetupId } from '../../db/types';
+import type { SetupDirection } from '../../db/types';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /**
  * Thin-line schematic: a dealing range with liquidity marks and an arrow
- * showing the draw. IRL→ERL points inside → outside; ERL→IRL the reverse.
+ * showing the draw: 'out' points inside → outside (e.g. IRL → ERL), 'in' the
+ * reverse (ERL → IRL), 'none' shows just the range.
  */
-export function SetupSchematic({ id }: { id: SetupId }) {
+export function SetupSchematic({ direction }: { direction: SetupDirection }) {
   const box = { x: 90, y: 46, w: 220, h: 108 };
   // Typed loosely: framer's prop types reject `pathLength` on a shared helper, though it works on every SVG shape.
   const draw = (delay: number, duration = 1.1): object => ({
@@ -25,7 +26,8 @@ export function SetupSchematic({ id }: { id: SetupId }) {
     { x: 214, y: 76, w: 30, h: 12 },
   ];
 
-  const isOut = id === 'IRL_ERL';
+  const isOut = direction === 'out';
+  const hasArrow = direction !== 'none';
   // IRL→ERL: from an internal FVG, up and out through the range high into the equal highs.
   const out = { d: 'M143 105 C 178 96, 212 66, 244 44 S 282 26, 298 26', tip: [298, 26], from: [282, 26] };
   // ERL→IRL: sweep above the equal highs, then back down into the internal FVG.
@@ -45,7 +47,7 @@ export function SetupSchematic({ id }: { id: SetupId }) {
   })();
 
   return (
-    <svg viewBox="0 0 400 200" className="h-auto w-full" role="img" aria-label={`${id === 'IRL_ERL' ? 'IRL to ERL' : 'ERL to IRL'} schematic`}>
+    <svg viewBox="0 0 400 200" className="h-auto w-full" role="img" aria-label={`Range schematic${hasArrow ? (isOut ? ', drawing from inside to outside' : ', drawing from outside back inside') : ''}`}>
       {/* Range box */}
       <motion.rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" stroke="#EDEDED" strokeOpacity="0.55" strokeWidth="1" {...draw(0.1, 1.2)} />
       <motion.line x1={box.x} x2={box.x + box.w} y1={box.y + box.h / 2} y2={box.y + box.h / 2} stroke="#EDEDED" strokeOpacity="0.18" strokeDasharray="3 5" {...fade(0.5)} />
@@ -81,6 +83,8 @@ export function SetupSchematic({ id }: { id: SetupId }) {
         ERL
       </motion.text>
 
+      {hasArrow && (
+        <>
       {/* Draw arrow */}
       <motion.path d={arrow.d} fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" {...draw(0.9, 1.4)} style={{ filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.55))' }} />
       <motion.g {...fade(2.1)}>
@@ -88,6 +92,8 @@ export function SetupSchematic({ id }: { id: SetupId }) {
       </motion.g>
       {/* Origin dot */}
       <motion.circle cx={isOut ? 143 : 300} cy={isOut ? 105 : 24} r="2.6" fill="#fff" {...fade(0.85)} />
+        </>
+      )}
     </svg>
   );
 }

@@ -1,8 +1,7 @@
-const PHRASE = 'LUCIUS · DISCIPLINE · PATIENCE · EXECUTION · ';
-
 /** Giant faded, outlined marquee that scrolls slowly along the bottom of the hub. */
-export function Marquee({ className = '' }: { className?: string }) {
-  const chunk = PHRASE.repeat(2);
+export function Marquee({ className = '', name = 'Lucius', words = 'DISCIPLINE · PATIENCE · EXECUTION' }: { className?: string; name?: string; words?: string }) {
+  const phrase = `${[name.trim(), words.trim()].filter(Boolean).join(' · ').toUpperCase()} · `;
+  const chunk = phrase.repeat(Math.max(2, Math.ceil(60 / phrase.length)));
   return (
     <div className={`pointer-events-none select-none overflow-hidden ${className}`} aria-hidden>
       <div className="marquee-track flex w-max whitespace-nowrap">

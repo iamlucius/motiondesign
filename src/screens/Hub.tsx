@@ -8,7 +8,10 @@ import { Marquee } from '../components/Marquee';
 import { DitherFigure } from '../fx/DitherFigure';
 import { FxCanvas } from '../fx/FxCanvas';
 import type { PresetName } from '../fx/presets';
-import { sessionStatus, ukDateTime } from '../lib/market';
+import { sessionStatus, zoneDateTime, zoneLabel } from '../lib/market';
+import { modelsLine, useSetups } from '../db/setups';
+import type { LicenceMode } from '../licence/licence';
+import type { Settings } from '../db/types';
 import { useNow, useReducedMotion } from '../lib/hooks';
 import { fmtR } from '../lib/format';
 import { openView, useRoute, type ViewId } from '../lib/router';
@@ -40,11 +43,24 @@ const ease = [0.22, 1, 0.36, 1] as const;
  * The hub. It sits underneath the home screen from the start; `revealed` turns
  * true as the arms part, which wakes the canvases and plays the entrance.
  */
-export function Hub({ revealed, onHome }: { revealed: boolean; onHome: () => void }) {
+export function Hub({
+  revealed,
+  onHome,
+  licenceMode = 'owner',
+  onUnlock,
+}: {
+  revealed: boolean;
+  onHome: () => void;
+  licenceMode?: LicenceMode;
+  onUnlock?: () => void;
+}) {
   const settings = useSettings();
   const route = useRoute();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const cards = useMemo(() => CARDS.filter((c) => c.id !== 'oath' || settings.oathEnabled), [settings.oathEnabled]);
+  const cards = useMemo(() => CARDS.filter((c) => settings.cards[c.id]), [settings.cards]);
+  // Gentle nudge: your own trades exist and there's been no export for two weeks.
+  const ownTrades = useLiveQuery(() => db.trades.filter((t) => !t.sample).count(), []) ?? 0;
+  const backupDue = licenceMode !== 'demo' && ownTrades > 0 && Date.now() - settings.lastBackupAt > 14 * 86_400_000;
   const open = route.view && cards.some((c) => c.id === route.view) ? route.view : null;
   const n = cards.length;
 
@@ -65,14 +81,31 @@ export function Hub({ revealed, onHome }: { revealed: boolean; onHome: () => voi
       {/* Top bar */}
       <div className="relative z-10 flex h-14 items-center justify-between border-b border-hair px-[calc(var(--g)+12px)]">
         <button onClick={onHome} className="group -ml-1.5 flex items-center gap-3 rounded-[4px] px-1.5 py-1" aria-label="Back to the home screen" title="Home screen">
-          <Monogram size={22} className="text-fg transition-opacity duration-500 group-hover:opacity-70" />
-          <span className="label text-fg transition-opacity duration-500 group-hover:opacity-70">Lucius</span>
+          <Monogram size={22} letter={settings.appName} className="text-fg transition-opacity duration-500 group-hover:opacity-70" />
+          <span className="label text-fg transition-opacity duration-500 group-hover:opacity-70">{settings.appName}</span>
         </button>
         <div className="flex items-center gap-1">
-          {settings.hasSampleData && (
-            <button onClick={() => setSettingsOpen(true)} className="mr-2 rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-muted ring-1 ring-inset ring-[#2A2A2A] transition-colors duration-300 hover:text-fg">
-              SAMPLE DATA
+          {licenceMode === 'demo' ? (
+            <>
+              <span className="mr-1 hidden rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-muted ring-1 ring-inset ring-[#2A2A2A] sm:inline">DEMO</span>
+              <button onClick={onUnlock} className="btn-solid mr-2 px-3 py-1 text-[11.5px]">
+                Unlock
+              </button>
+            </>
+          ) : backupDue ? (
+            <button
+              onClick={() => setSettingsOpen(true)}
+              title="Export a backup in Settings → Data"
+              className="mr-2 rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-fg ring-1 ring-inset ring-[#4A4A4A] transition-colors duration-300 hover:bg-[#161616]"
+            >
+              BACK UP
             </button>
+          ) : (
+            settings.hasSampleData && (
+              <button onClick={() => setSettingsOpen(true)} className="mr-2 rounded-full px-2.5 py-1 text-[10.5px] tracking-[0.12em] text-muted ring-1 ring-inset ring-[#2A2A2A] transition-colors duration-300 hover:text-fg">
+                SAMPLE DATA
+              </button>
+            )
           )}
           <button className="btn-ghost" onClick={() => setSettingsOpen(true)}>
             Settings
@@ -81,7 +114,7 @@ export function Hub({ revealed, onHome }: { revealed: boolean; onHome: () => voi
         <Crosses n={n} />
       </div>
 
-      <Header n={n} paused={!!open || !revealed} revealed={revealed} />
+      <Header n={n} paused={!!open || !revealed} revealed={revealed} settings={settings} />
 
       {/* Cards */}
       <LayoutGroup>
@@ -96,10 +129,10 @@ export function Hub({ revealed, onHome }: { revealed: boolean; onHome: () => voi
 
       {/* Marquee */}
       <div className="relative flex flex-1 items-end overflow-hidden pb-4 pt-6">
-        <Marquee className="w-full" />
+        <Marquee className="w-full" name={settings.appName} words={settings.marqueeWords} />
       </div>
 
-      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} licenceMode={licenceMode} onUnlock={onUnlock} />
     </motion.div>
   );
 }
@@ -149,11 +182,11 @@ function Crosses({ n }: { n: number }) {
 const hiddenUp = { opacity: 0, y: 14 };
 const shown = { opacity: 1, y: 0 };
 
-function Header({ n, paused, revealed }: { n: number; paused: boolean; revealed: boolean }) {
+function Header({ n, paused, revealed, settings }: { n: number; paused: boolean; revealed: boolean; settings: Settings }) {
   const reduced = useReducedMotion();
   const now = useNow(20_000);
-  const { date, time } = ukDateTime(now);
-  const status = sessionStatus(now);
+  const { date, time } = zoneDateTime(settings.homeZone, now);
+  const status = sessionStatus(settings.sessions, now);
   const month = todayISO().slice(0, 7);
   const trades = useLiveQuery(() => db.trades.toArray(), []) ?? [];
   const monthR = trades.filter((t) => t.date.startsWith(month)).reduce((a, t) => a + t.r, 0);
@@ -173,11 +206,11 @@ function Header({ n, paused, revealed }: { n: number; paused: boolean; revealed:
           transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.75 : 0 }}
         >
           <h1 className="font-serif font-light italic leading-[0.8] text-fg" style={{ fontSize: 'clamp(76px, 11.5vw, 188px)', letterSpacing: '-0.012em' }}>
-            Lucius.
+            {settings.appName}.
           </h1>
           <div className="mt-5 flex items-center gap-3">
             <span className="h-px w-8 bg-[#3A3A3A]" />
-            <p className="text-[13px] text-muted">Private trading hub — est. 2026</p>
+            <p className="text-[13px] text-muted">{settings.tagline}</p>
           </div>
         </motion.div>
         <motion.div
@@ -187,10 +220,10 @@ function Header({ n, paused, revealed }: { n: number; paused: boolean; revealed:
           transition={{ duration: reduced ? 0.4 : 1.1, ease, delay: revealed && !reduced ? 0.9 : 0 }}
         >
           <p className="max-w-[300px] text-[13px] leading-[1.7] text-muted">
-            <span className="text-fg/80">{date}</span>, <span className="num">{time}</span> UK.
+            <span className="text-fg/80">{date}</span>, <span className="num">{time}</span> {zoneLabel(settings.homeZone)}.
             <br />
             <span className="inline-flex items-center gap-2">
-              <span className={`inline-block h-1.5 w-1.5 rounded-full ${status.londonOpen || status.nyOpen ? 'bg-fg shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-[#444]'}`} />
+              <span className={`inline-block h-1.5 w-1.5 rounded-full ${status.anyOpen ? 'bg-fg shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-[#444]'}`} />
               {status.label}
             </span>
             <br />
@@ -247,7 +280,7 @@ function HubCard({ card, index, isOpen, paused, revealed }: { card: CardDef; ind
             <FxCanvas preset={card.preset} speed={hover ? 1.4 : 1} paused={paused} />
           </motion.div>
           <div className="absolute bottom-4 left-5 right-5">
-            <p className="max-w-[260px] text-[12px] leading-[1.55] text-muted">{card.desc}</p>
+            <p className="max-w-[260px] text-[12px] leading-[1.55] text-muted">{card.id === 'setups' ? <ModelsLine /> : card.desc}</p>
             <CardStat id={card.id} />
           </div>
         </motion.button>
@@ -256,8 +289,14 @@ function HubCard({ card, index, isOpen, paused, revealed }: { card: CardDef; ind
   );
 }
 
+function ModelsLine() {
+  const setups = useSetups();
+  return <>{modelsLine(setups?.length ?? 2)}</>;
+}
+
 function CardStat({ id }: { id: ViewId }) {
   const settings = useSettings();
+  const setups = useSetups();
   const data = useLiveQuery(async () => {
     if (id === 'trades' || id === 'setups') return { trades: await db.trades.toArray() };
     if (id === 'treasury') return { ledger: await db.ledger.toArray(), accounts: await db.accounts.count() };
@@ -268,11 +307,10 @@ function CardStat({ id }: { id: ViewId }) {
   let text = '';
   if (id === 'trades' && data.trades) {
     const s = tradeStats(data.trades);
-    text = s.count ? `${s.count} trades · ${fmtR(s.totalR)}` : 'No trades yet';
-  } else if (id === 'setups' && data.trades) {
-    const a = data.trades.filter((t) => t.setup === 'IRL_ERL').length;
-    const b = data.trades.filter((t) => t.setup === 'ERL_IRL').length;
-    text = `IRL → ERL ${a} · ERL → IRL ${b}`;
+    text = s.count ? `${s.count} ${s.count === 1 ? 'trade' : 'trades'} · ${fmtR(s.totalR)}` : 'No trades yet';
+  } else if (id === 'setups' && data.trades && setups) {
+    const counts = setups.map((m) => `${m.name || 'Untitled'} ${data.trades!.filter((t) => t.setup === m.id).length}`);
+    text = setups.length <= 3 ? counts.join(' · ') : `${setups.length} models · ${data.trades.length} trades`;
   } else if (id === 'treasury' && data.ledger) {
     let net = 0;
     for (const e of data.ledger) {

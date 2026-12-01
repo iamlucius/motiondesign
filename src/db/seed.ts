@@ -1,18 +1,35 @@
-import { db } from './db';
+import { db, V1_SETUPS } from './db';
 import { addDays, isWeekend, todayISO } from '../lib/dates';
 import { uid } from '../lib/format';
-import type { Account, ChecklistItem, LedgerEntry, OathRule, SetupDoc, SetupId, Trade } from './types';
-import { getSettings, saveSettings } from './settings';
+import type { Account, ChecklistItem, LedgerEntry, OathRule, SetupDirection, SetupDoc, SetupId, Trade } from './types';
+import { getSettings, hasLegacySettings, saveSettings } from './settings';
+import { withWrites } from '../licence/guard';
 
-const CHECKLIST_PLACEHOLDERS: Record<SetupId, string[]> = {
+const CHECKLIST_PLACEHOLDERS: Record<string, string[]> = {
   IRL_ERL: ['[HTF draw identified]', '[Liquidity taken]', '[Displacement / shift]', '[Entry array present]', '[Session timing aligned]'],
   ERL_IRL: ['[HTF draw identified]', '[External liquidity swept]', '[Displacement / shift]', '[Entry array present]', '[Internal target defined]'],
 };
+const GENERIC_CHECKLIST = ['[Higher-timeframe bias]', '[Key level reached]', '[Confirmation]', '[Entry trigger present]'];
 
-export function blankSetup(id: SetupId): SetupDoc {
-  const checklist: ChecklistItem[] = CHECKLIST_PLACEHOLDERS[id].map((p) => ({ id: uid(), text: '', placeholder: p, done: false }));
+/** The models a fresh install starts with (editable in Setups or the setup wizard). */
+export const DEFAULT_MODELS: { id: SetupId; name: string; subtitle: string; direction: SetupDirection }[] = [
+  { id: 'IRL_ERL', ...V1_SETUPS.IRL_ERL },
+  { id: 'ERL_IRL', ...V1_SETUPS.ERL_IRL },
+];
+
+export function newSetupId() {
+  return `m_${uid()}`;
+}
+
+export function blankSetup(id: SetupId, meta: Partial<Pick<SetupDoc, 'name' | 'subtitle' | 'direction' | 'order'>> = {}): SetupDoc {
+  const base = V1_SETUPS[id];
+  const checklist: ChecklistItem[] = (CHECKLIST_PLACEHOLDERS[id] ?? GENERIC_CHECKLIST).map((p) => ({ id: uid(), text: '', placeholder: p, done: false }));
   return {
     id,
+    name: meta.name ?? base?.name ?? 'New model',
+    subtitle: meta.subtitle ?? base?.subtitle ?? '',
+    direction: meta.direction ?? base?.direction ?? 'none',
+    order: meta.order ?? base?.order ?? 99,
     concept: '',
     htfTf: '',
     entryTf: '',
@@ -126,13 +143,15 @@ export function sampleAccounts(): { account: Account; entries: Omit<LedgerEntry,
 }
 
 export async function seedSampleData() {
-  await db.transaction('rw', [db.trades, db.accounts, db.ledger], async () => {
+  // Sample trades use the two default models; make sure they exist.
+  for (const m of DEFAULT_MODELS) if (!(await db.setups.get(m.id))) await withWrites(() => db.setups.put(blankSetup(m.id)));
+  await withWrites(() => db.transaction('rw', [db.trades, db.accounts, db.ledger], async () => {
     await db.trades.bulkAdd(sampleTrades());
     for (const { account, entries } of sampleAccounts()) {
       const id = await db.accounts.add(account);
       await db.ledger.bulkAdd(entries.map((e) => ({ ...e, accountId: id })));
     }
-  });
+  }));
   await saveSettings({ hasSampleData: true });
 }
 
@@ -156,18 +175,23 @@ export function ensureInitialised(): Promise<void> {
 }
 
 async function initialise() {
-  // The passcode lock was removed; drop any old hash left from earlier versions.
-  await db.settings.delete('passcode');
-  const s = await getSettings();
-  for (const id of ['IRL_ERL', 'ERL_IRL'] as SetupId[]) {
-    if (!(await db.setups.get(id))) await db.setups.put(blankSetup(id));
-  }
-  if ((await db.oathRules.count()) === 0 && !s.seeded) {
-    const rules: OathRule[] = DEFAULT_OATH.map((text, i) => ({ text, order: i }));
-    await db.oathRules.bulkAdd(rules);
-  }
-  if (!s.seeded) {
-    await seedSampleData();
-    await saveSettings({ seeded: true });
-  }
+  // Existing installs (settings saved before v2) skip the setup wizard.
+  const legacy = await hasLegacySettings();
+  await withWrites(async () => {
+    // The passcode lock was removed; drop any old hash left from earlier versions.
+    await db.settings.delete('passcode');
+    const s = await getSettings();
+    if ((await db.setups.count()) === 0 && !s.seeded) {
+      for (const [i, m] of DEFAULT_MODELS.entries()) await db.setups.put(blankSetup(m.id, { ...m, order: i }));
+    }
+    if ((await db.oathRules.count()) === 0 && !s.seeded) {
+      const rules: OathRule[] = DEFAULT_OATH.map((text, i) => ({ text, order: i }));
+      await db.oathRules.bulkAdd(rules);
+    }
+    if (!s.seeded) {
+      await seedSampleData();
+      await saveSettings({ seeded: true });
+    }
+    if (legacy) await saveSettings({ onboarded: true });
+  });
 }
