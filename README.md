@@ -7,6 +7,8 @@ A private, local-first trading journal. It opens on a home screen: the dithered 
 - **Treasury.** Evaluation costs against payouts per prop-firm account, in any of GBP / USD / EUR / AUD / CAD / CHF.
 - **Oath** (optional). Your trading rules, marked kept or broken each day, with streaks.
 
+**Sibling site:** [`academy/`](academy/README.md) is an *Education Hub* in exactly the same style, with eight lesson cards (internal and external liquidity, confluence, entries, invalidation, timeframe alignment, risk management, and a bonus "Getting funded" card).
+
 Built with Vite, React, TypeScript, Tailwind and Framer Motion; effects are drawn on canvas. All data lives in IndexedDB (via Dexie) in the browser. There's no backend, no analytics and no tracking, and the fonts are bundled.
 
 ---
