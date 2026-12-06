@@ -1,0 +1,108 @@
+{
+  "slug": "trend_factcheck_2026_12_06",
+  "generated_by": "content/stats/scripts/trend_factcheck_2026_12_06.py",
+  "generated_at": "2026-12-06T15:50Z",
+  "label": "Hit rates, not trading results.",
+  "question": "What did the main markets actually do in the week to 5 Dec 2026, per the data?",
+  "datasets": [
+    {
+      "source": "Yahoo Finance",
+      "symbol": "BTC-USD",
+      "interval": "1d (UTC days)",
+      "first": "2014-09-17 00:00:00+00:00",
+      "last": "2026-12-05 00:00:00+00:00",
+      "rows": 4463,
+      "fingerprint": "2f9a41e3a638"
+    },
+    {
+      "source": "Coinbase Exchange (ccxt)",
+      "symbol": "BTC/USD",
+      "interval": "1d (UTC days)",
+      "first": "2026-11-01 00:00:00+00:00",
+      "last": "2026-12-05 00:00:00+00:00",
+      "rows": 35,
+      "fingerprint": "74fb336c7aae"
+    },
+    {
+      "source": "Yahoo Finance",
+      "symbol": "GC=F (COMEX gold futures, front month)",
+      "interval": "1d",
+      "first": "2025-01-02 00:00:00+00:00",
+      "last": "2026-12-04 00:00:00+00:00",
+      "rows": 485,
+      "fingerprint": "8b36b5cf1395"
+    },
+    {
+      "source": "Yahoo Finance",
+      "symbol": "JPY=X (USD/JPY)",
+      "interval": "1d",
+      "first": "2026-01-02 00:00:00+00:00",
+      "last": "2026-12-04 00:00:00+00:00",
+      "rows": 241,
+      "fingerprint": "163b739d6e39"
+    },
+    {
+      "source": "Yahoo Finance",
+      "symbol": "^IXIC",
+      "interval": "1d",
+      "first": "2026-11-02 00:00:00+00:00",
+      "last": "2026-12-04 00:00:00+00:00",
+      "rows": 24,
+      "fingerprint": "256bfee23243"
+    },
+    {
+      "source": "Yahoo Finance",
+      "symbol": "^GSPC",
+      "interval": "1d",
+      "first": "2026-11-02 00:00:00+00:00",
+      "last": "2026-12-04 00:00:00+00:00",
+      "rows": 24,
+      "fingerprint": "7ce74006b90e"
+    }
+  ],
+  "definitions": {
+    "daily change": "close-to-close % change of the daily candle (crypto candles are UTC days)",
+    "gold": "GC=F front-month COMEX futures; spot XAUUSD differs by the futures basis"
+  },
+  "caveats": [
+    "Yahoo and Coinbase candles differ slightly; quote one source per post and name it.",
+    "Gold figures are futures, not spot. Say 'gold futures' or re-run on a spot CSV."
+  ],
+  "numbers": {
+    "btc_dec3_change": "-10.4%",
+    "btc_dec3_low": "$50,785",
+    "btc_week_low": "$40,864",
+    "btc_week_low_date": "05 Dec 2026",
+    "btc_last_close": "$43,018",
+    "btc_last_close_date": "05 Dec 2026",
+    "btc_ath": "$126,198",
+    "btc_ath_date": "06 Oct 2025",
+    "btc_drawdown_from_ath_to_week_low": "-68%",
+    "btc_dec4_change": "-14.0%",
+    "btc_dec5_change": "-5.2%",
+    "btc_3day_change_dec2_close_to_dec5_close": "-26.9%",
+    "btc_week_worst_day": "04 Dec 2026",
+    "btc_week_worst_day_change": "-14.0%",
+    "btc_week_worst_day_worst_since": "05 Feb 2026",
+    "btc_aug2024_low": "$49,121",
+    "btc_aug2024_low_date": "05 Aug 2024",
+    "btc_aug2024_low_taken": "yes",
+    "btc_week_low_lowest_since": "Jan 2024",
+    "cb_btc_dec3_change": "-10.4%",
+    "cb_btc_week_low": "$40,811",
+    "gold_2026_high": "$5,586",
+    "gold_2026_high_date": "29 Jan 2026",
+    "gold_nov_low": "$3,425",
+    "gold_nov_low_date": "25 Nov 2026",
+    "gold_high_to_nov_low": "-39%",
+    "gold_last_close": "$3,783",
+    "gold_last_close_date": "04 Dec 2026",
+    "gold_bounce_from_nov_low": "10.5%",
+    "usdjpy_last_close": "160.93",
+    "usdjpy_last_close_date": "04 Dec 2026",
+    "usdjpy_2026_high": "163.98",
+    "usdjpy_2026_high_date": "23 Jul 2026",
+    "nasdaq_comp_dec4_change": "-2.4%",
+    "sp500_dec4_change": "-1.5%"
+  }
+}

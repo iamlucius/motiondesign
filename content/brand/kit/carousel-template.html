@@ -1,0 +1,110 @@
+<!doctype html>
+<!--
+  LYCEUM carousel starter. Copy to content/carousels/<slug>/render/slides.html and edit.
+  Paths below assume that location (three levels up = content/).
+
+  Rules (full spec: content/brand/LYCEUM_STYLE.md):
+  • One <section class="slide"> per slide (1600 × 2000). Signature, counter, crosses and the
+    → / FIN. arrow are added by lyceum.js. Don't add them yourself.
+  • Numbers are never typed. Write {{key}} and list the findings JSON in a lyceum:data meta.
+    Unknown keys fail the render. {{UPPERCASE}} keys come from content/brand/PLACEHOLDERS.md.
+  • A <p class="fine"> that is a direct child of the slide goes in the footer: definition, n,
+    date range, source, and "Hit rates, not trading results." for any backtest number.
+  • Art: <img class="art" src="…" style="left/top/width">. Headlines and stats get .keep-clear;
+    QA fails if art overlaps them.
+  • Everything in <span class="todo">…</span> is template text. QA fails until it's replaced.
+  Render: node content/brand/kit/render.mjs content/carousels/<slug>/render/slides.html
+  Delete the slides you don't need. 7–10 slides is the target.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SLUG · LUCIUSTHE3RD</title>
+  <!-- <meta name="lyceum:data" content="../../../stats/findings/<findings-slug>.json"> -->
+  <link rel="stylesheet" href="../../../brand/kit/lyceum.css">
+</head>
+<body data-signature="LUCIUSTHE3RD">
+
+<!-- HOOK: big italic serif headline + one-line payoff + dithered art on the right -->
+<section class="slide">
+  <div class="content" style="right: 520px">
+    <div class="kicker"><span class="todo">Topic · angle</span></div>
+    <div class="spacer"></div>
+    <h1 class="h1 keep-clear"><span class="todo">The hook, in under eight words.</span></h1>
+    <p class="lede mt-l keep-clear"><span class="todo">The number that proves it (&#123;&#123;key&#125;&#125;) and what it means.</span></p>
+    <div class="spacer"></div>
+    <div class="plate"><span class="todo">Pl. I · Latin caption.</span></div>
+  </div>
+  <img class="art" src="../../../brand/art/column-dots.png" style="left: 1104px; top: 360px; width: 340px;">
+  <p class="fine"><span class="todo">Definition. Hit rates, not trading results. Data: source.</span></p>
+</section>
+
+<!-- STAT: one huge number + mono label + short body -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker"><span class="todo">Finding I · what</span></div>
+    <h2 class="h2 mt-m"><span class="todo">What the number means, in one line.</span></h2>
+    <div class="stat mid keep-clear mt-l"><span class="todo">&#123;&#123;key&#125;&#125;</span></div>
+    <div class="stat-label mt-xs"><span class="todo">what was counted</span></div>
+    <p class="body mt-l"><span class="todo">At most 30 words. <b>Bold</b> the one phrase that matters.</span></p>
+  </div>
+  <p class="fine"><span class="todo">n = &#123;&#123;n&#125;&#125;, date range. Hit rates, not trading results.</span></p>
+</section>
+
+<!-- CHART: headline + an SVG from the stats-analyst (lyceum_charts.py) -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker"><span class="todo">The chart · timeframe</span></div>
+    <h2 class="h2 mt-m"><span class="todo">What to see in the chart.</span></h2>
+    <div class="chart mt-l"><span class="todo mono" style="font-size: 26px">&lt;lyceum-include src="../../../stats/findings/&lt;slug&gt;/chart.svg"&gt;&lt;/lyceum-include&gt;</span></div>
+    <p class="body mt-m"><span class="todo">One sentence reading the chart.</span></p>
+  </div>
+  <p class="fine"><span class="todo">Candles (UTC), symbol, source, date range.</span></p>
+</section>
+
+<!-- ROWS: definitions / method / cheat sheet (mono key | value, optional mono sub-line) -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker"><span class="todo">The test</span></div>
+    <h2 class="h2 mt-m"><span class="todo">How it was measured.</span></h2>
+    <div class="rows mt-l">
+      <div class="row"><div class="k"><span class="todo">Key</span></div><div class="v"><span class="todo">Value</span><span class="sub"><span class="todo">mono sub-line</span></span></div></div>
+      <div class="row"><div class="k"><span class="todo">Key</span></div><div class="v"><span class="todo">Value</span></div></div>
+    </div>
+  </div>
+  <p class="fine"><span class="todo">Fine print.</span></p>
+</section>
+
+<!-- STEPS: the creator's process, Roman numerals -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker"><span class="todo">How I use it · model</span></div>
+    <h2 class="h2 mt-m"><span class="todo">The process in one line.</span></h2>
+    <ol class="steps mt-l">
+      <li><span class="n">I</span><span class="t"><b><span class="todo">Step.</span></b> <span class="todo">Detail.</span></span></li>
+      <li><span class="n">II</span><span class="t"><b><span class="todo">Step.</span></b> <span class="todo">Detail.</span></span></li>
+      <li><span class="n">III</span><span class="t"><b><span class="todo">Invalidation.</span></b> <span class="todo">Risk line from VOICE.md.</span></span></li>
+    </ol>
+  </div>
+  <p class="fine">My process, not a signal or a forecast. Education only.</p>
+</section>
+
+<!-- CTA: follow → website → referral (VOICE.md, CTA rules). Keep the risk line and #ad note. -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">More like this</div>
+    <h2 class="h2 mt-m"><span class="todo">Follow for …</span></h2>
+    <div class="rows mt-l">
+      <div class="row"><div class="k">Follow</div><div class="v">{{X_HANDLE}}</div></div>
+      <div class="row"><div class="k">Learn the model</div><div class="v"><span class="todo">Article title</span><span class="sub"><span class="todo">&#123;&#123;LINK_…&#125;&#125;</span></span></div></div>
+      <div class="row"><div class="k">Get funded</div><div class="v">{{MFF_REFERRAL_CTA}}</div></div>
+    </div>
+    <p class="body mt-m">Education, not financial advice. Leveraged trading carries a high risk of loss.</p>
+  </div>
+  <img class="art" src="../../../brand/art/adam-dots.png" style="left: 112px; top: 1372px; width: 1376px;">
+  <p class="fine">#ad: the "Get funded" link is an affiliate link. <i>Festina lente.</i></p>
+</section>
+
+<script src="../../../brand/kit/lyceum.js"></script>
+</body>
+</html>

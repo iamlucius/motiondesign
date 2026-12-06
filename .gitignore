@@ -5,3 +5,8 @@ dist
 .vite
 *.tsbuildinfo
 *.mp4
+
+# Content engine
+content/stats/data/cache/
+content/carousels/*/render/.build.html
+__pycache__/

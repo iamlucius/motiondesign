@@ -1,0 +1,47 @@
+{
+  "file": "content/carousels/btc-10pct-days/render/slides.html",
+  "rendered_at": "2026-12-06T15:58:22.461Z",
+  "data_files": [
+    "content/stats/findings/btc_10pct_days.json",
+    "content/stats/findings/trend_factcheck_2026_12_06.json"
+  ],
+  "brand_todo": [
+    "X_HANDLE",
+    "LINK_EXTERNAL_LIQUIDITY",
+    "MFF_REFERRAL_CTA"
+  ],
+  "slides": 10,
+  "fonts_loaded": [
+    "Cormorant Garamond 300 italic",
+    "Cormorant Garamond 400 italic",
+    "Inter Tight 200 normal",
+    "Inter Tight 300 normal",
+    "Inter Tight 400 normal",
+    "JetBrains Mono 400 normal",
+    "JetBrains Mono 500 normal"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 3
+  },
+  "issues": [
+    {
+      "slide": 10,
+      "level": "warn",
+      "type": "todo-placeholder",
+      "msg": "{{X_HANDLE}} not filled in yet (content/brand/PLACEHOLDERS.md)"
+    },
+    {
+      "slide": 10,
+      "level": "warn",
+      "type": "todo-placeholder",
+      "msg": "{{LINK_EXTERNAL_LIQUIDITY}} not filled in yet (content/brand/PLACEHOLDERS.md)"
+    },
+    {
+      "slide": 10,
+      "level": "warn",
+      "type": "todo-placeholder",
+      "msg": "{{MFF_REFERRAL_CTA}} not filled in yet (content/brand/PLACEHOLDERS.md)"
+    }
+  ]
+}

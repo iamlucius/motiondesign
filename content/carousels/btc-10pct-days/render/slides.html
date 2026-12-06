@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>btc-10pct-days · LUCIUSTHE3RD</title>
+  <!-- Numbers come from these files only (render.mjs fills {{key}}; unknown keys fail the render). -->
+  <meta name="lyceum:data" content="../../../stats/findings/btc_10pct_days.json">
+  <meta name="lyceum:data" content="../../../stats/findings/trend_factcheck_2026_12_06.json">
+  <link rel="stylesheet" href="../../../brand/kit/lyceum.css">
+</head>
+<body data-signature="LUCIUSTHE3RD">
+
+<!-- 01 · HOOK -->
+<section class="slide">
+  <div class="content" style="right: 520px">
+    <div class="kicker">Bitcoin · after a 10% day</div>
+    <div class="spacer"></div>
+    <h1 class="h1 keep-clear" style="font-size: 204px">The crash&#8209;day low never held.</h1>
+    <p class="lede mt-l keep-clear" style="font-size: 60px"><span class="accent">{{low_taken_of}}</span> Bitcoin crash episodes since {{first_episode}} traded below it within 30 days.</p>
+    <div class="spacer"></div>
+    <div class="plate">Pl. I · Columna, quae non sustinuit.</div>
+  </div>
+  <img class="art" src="../../../brand/art/column-dots.png" style="left: 1104px; top: 360px; width: 340px;">
+  <p class="fine">Crash day = UTC daily close −10% or worse; crash days within 7 days count once. <b>Hit rates, not trading results.</b> Data: Yahoo Finance BTC-USD.</p>
+</section>
+
+<!-- 02 · WHY NOW -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">Why now · 3–5 Dec 2026</div>
+    <div class="stat keep-clear mt-m">{{btc_3day_change_dec2_close_to_dec5_close}}</div>
+    <div class="stat-label mt-xs">Bitcoin · 2 Dec close → 5 Dec close</div>
+    <p class="body mt-l w-80"><b>2 Dec:</b> an NSA advisory urged an immediate move to quantum-safe encryption. US officials said there was no immediate, widespread threat. <b>Leverage did the rest.</b></p>
+    <p class="body mt-s w-70">Worst day: <b>{{btc_week_worst_day_change}}</b>, the worst UTC day since {{btc_week_worst_day_worst_since}}.</p>
+  </div>
+  <img class="art" src="../../../brand/art/globe-ascii.png" style="left: 900px; top: 1190px; width: 560px; opacity: .55">
+  <p class="fine">Sources: NSA advisory and NSA/CISA/ONCD statement, 2 Dec 2026, via Fox Business &amp; Al Jazeera. Moves: Yahoo Finance BTC-USD, UTC closes.</p>
+</section>
+
+<!-- 03 · LIQUIDITY READ -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">The liquidity read · weekly</div>
+    <h2 class="h2 mt-m">Two years of stops sat under <span class="accent">{{aug2024_low}}</span>.</h2>
+    <div class="chart mt-l"><lyceum-include src="../../../stats/findings/btc_10pct_days/liquidity_weekly.svg"></lyceum-include></div>
+    <p class="body mt-m">The Aug 2024 low was the obvious <b>sell-side liquidity</b>. The crash ran straight through it, to <b>{{dec2026_low}}</b>.</p>
+  </div>
+  <p class="fine">Weekly candles (UTC), BTC-USD, Yahoo Finance, Jan 2024 – 5 Dec 2026. All-time high {{ath}}, {{ath_date}}.</p>
+</section>
+
+<!-- 04 · THE TEST -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">The test</div>
+    <h2 class="h2 mt-m">I pulled every 10% down day since 2014.</h2>
+    <div class="stat keep-clear mt-l">{{n_complete}}</div>
+    <div class="stat-label mt-xs">crash episodes, each with 30 days of data after</div>
+    <div class="rows mt-l">
+      <div class="row"><div class="k">Crash day</div><div class="v">UTC daily close −10% or worse</div></div>
+      <div class="row"><div class="k">Episode</div><div class="v">Crash days within 7 days count once<span class="sub">{{n_crash_days}} days → {{n_episodes}} episodes</span></div></div>
+      <div class="row"><div class="k">Measured</div><div class="v">7 and 30 days after the first crash day</div></div>
+    </div>
+  </div>
+  <p class="fine">The Dec 2026 episode is too recent to score, so it's shown separately on slide 8. <b>Hit rates, not trading results.</b></p>
+</section>
+
+<!-- 05 · FINDING I -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">Finding I · direction</div>
+    <h2 class="h2 mt-m">Direction after a crash? A coin flip.</h2>
+    <div class="stat mid keep-clear mt-m">{{up_30d_of}}</div>
+    <div class="stat-label mt-xs">higher 30 days later</div>
+    <div class="chart mt-m"><lyceum-include src="../../../stats/findings/btc_10pct_days/strip_30d.svg"></lyceum-include></div>
+    <p class="body mt-s">Median 30-day return <b>{{median_30d}}</b>. Best {{best_30d}}, worst {{worst_30d}}. Buying <i>because</i> it crashed isn't an edge.</p>
+  </div>
+  <p class="fine">Each square = one episode's 30-day return from the crash-day close. n = {{n_complete}}, {{first_episode}} – {{last_complete_episode}}. <b>Hit rates, not trading results.</b></p>
+</section>
+
+<!-- 06 · FINDING II -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">Finding II · the crash-day low</div>
+    <div class="stat mid keep-clear mt-l">{{low_taken_of}}</div>
+    <div class="stat-label mt-xs">traded below the crash-day low within 30 days</div>
+    <h2 class="h2 mt-l">That low isn't support. It's liquidity.</h2>
+    <p class="body mt-m"><b>{{broke_next_day_of}}</b> took it the very next day. Median deepest low over the next 30 days: <b>{{median_extra_drop_30d}}</b> from the crash-day close.</p>
+    <p class="body mt-s">A stop just under that low sat right on the liquidity.</p>
+  </div>
+  <p class="fine">Crash days close near lows, so small dips count. Pre-2019 {{pre2019_low_taken_of}}, since {{since2019_low_taken_of}}. {{first_episode}} – {{last_complete_episode}}. <b>Hit rates, not trading results.</b></p>
+</section>
+
+<!-- 07 · FINDING III -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">Finding III · the gap (IRL)</div>
+    <h2 class="h2 mt-m">Then price usually went back for the gap.</h2>
+    <div class="stat mid keep-clear mt-l">{{fvg_ce_of}}</div>
+    <div class="stat-label mt-xs">crashes that left a daily gap and came back to its midpoint within 30 days</div>
+    <div class="rows mt-l">
+      <div class="row"><div class="k">Before 2019</div><div class="v">{{pre2019_fvg_ce_of}}</div></div>
+      <div class="row"><div class="k">Since 2019</div><div class="v"><span class="accent">{{since2019_fvg_ce_of}}</span><span class="sub">weaker lately: a level to watch, not a forecast</span></div></div>
+      <div class="row"><div class="k">Gaps ≥ 1% only</div><div class="v">{{fvg_1pct_ce_of}}</div></div>
+    </div>
+  </div>
+  <p class="fine">Gap = bearish daily FVG around the crash day; midpoint = consequent encroachment. {{first_episode}} – {{last_complete_episode}}. <b>Hit rates, not trading results.</b></p>
+</section>
+
+<!-- 08 · MY MODEL -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">How I use it · ERL → IRL</div>
+    <h2 class="h2 mt-m">Swept low first. Then I wait.</h2>
+    <ol class="steps mt-l">
+      <li><span class="n">I</span><span class="t"><b>External liquidity taken.</b> The Aug 2024 low and the crash-day low are both gone.</span></li>
+      <li><span class="n">II</span><span class="t"><b>No long without proof:</b> displacement up and a market structure shift on the 4H.</span></li>
+      <li><span class="n">III</span><span class="t"><b>Then the gap is the level I watch.</b> This crash's: {{current_gap_bottom}} – {{current_gap_top}}.</span></li>
+      <li><span class="n">IV</span><span class="t"><b>Wrong on a new low</b> after the shift. Risk 1%, or 0.5% in a losing streak.</span></li>
+    </ol>
+  </div>
+  <p class="fine">My process, not a signal or a forecast. This crash's daily gap was unfilled as of {{btc_last_close_date}}. Education only.</p>
+</section>
+
+<!-- 09 · CHEAT SHEET -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">Save this · after a 10% Bitcoin day</div>
+    <h2 class="h2 mt-m">The crash cheat sheet.</h2>
+    <div class="chart mt-l"><lyceum-include src="../../../stats/findings/btc_10pct_days/bars.svg"></lyceum-include></div>
+    <p class="lede mt-m">Mark the levels. <span class="accent">Don't guess the direction.</span></p>
+  </div>
+  <p class="fine">BTC-USD daily (UTC), {{first_episode}} – {{last_complete_episode}}; n = {{n_complete}} episodes (gaps: n = {{n_fvg}}). <b>Hit rates, not trading results.</b></p>
+</section>
+
+<!-- 10 · CTA -->
+<section class="slide">
+  <div class="content">
+    <div class="kicker">More like this</div>
+    <h2 class="h2 mt-m">Follow for the data behind the moves.</h2>
+    <div class="rows mt-l">
+      <div class="row"><div class="k">Follow</div><div class="v">{{X_HANDLE}}</div></div>
+      <div class="row"><div class="k">Learn the model</div><div class="v">External vs internal liquidity<span class="sub">{{LINK_EXTERNAL_LIQUIDITY}}</span></div></div>
+      <div class="row"><div class="k">Get funded</div><div class="v">{{MFF_REFERRAL_CTA}}</div></div>
+    </div>
+    <p class="body mt-m">Education, not financial advice. Leveraged trading carries a high risk of loss.</p>
+  </div>
+  <img class="art" src="../../../brand/art/adam-dots.png" style="left: 112px; top: 1372px; width: 1376px;">
+  <p class="fine">#ad: the "Get funded" link is an affiliate link. <i>Festina lente.</i></p>
+</section>
+
+<script src="../../../brand/kit/lyceum.js"></script>
+</body>
+</html>
