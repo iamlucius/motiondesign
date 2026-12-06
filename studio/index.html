@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyceum Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" /><path d="M19 13v21h11" /></svg>
+    <span class="sig">LUCIUSTHE3RD</span><span class="dot">·</span><span class="name">Studio</span>
+  </div>
+  <div id="health" class="health"></div>
+  <button id="refresh" class="ghost" type="button" title="Reload everything from content/">Refresh</button>
+</header>
+
+<main class="grid">
+  <aside class="side">
+    <section class="panel">
+      <h2 class="label">New</h2>
+      <nav class="tabs" id="newTabs">
+        <button type="button" data-tab="ideas" class="on">Ideas</button>
+        <button type="button" data-tab="carousel">Carousel</button>
+        <button type="button" data-tab="trends">Trends</button>
+        <button type="button" data-tab="revise">Revise</button>
+        <button type="button" data-tab="custom">Ask</button>
+      </nav>
+
+      <form data-form="ideas" class="form on">
+        <p class="hint">New scored ideas from the latest trend report, then the backlog is re-ranked.</p>
+        <label>How many<input name="n" type="number" min="1" max="20" value="5"></label>
+        <label>Focus <span class="opt">optional</span><input name="focus" maxlength="200" placeholder="gold, prop firms, risk…"></label>
+        <button class="go">Generate ideas</button>
+      </form>
+
+      <form data-form="carousel" class="form">
+        <p class="hint">The full pipeline: stats → explainer → hooks → slides → compliance. Usually 10–30 minutes.</p>
+        <label>From the backlog<select name="idea"></select></label>
+        <div class="or">or a new topic</div>
+        <label>Topic<input name="topic" maxlength="300" placeholder="How often London takes the Asia high on gold"></label>
+        <button class="go">Build carousel</button>
+      </form>
+
+      <form data-form="trends" class="form">
+        <p class="hint">Today's trend report: news, a data fact-check of every price claim, and an ICT angle for each story.</p>
+        <label>Focus <span class="opt">optional</span><input name="focus" maxlength="200" placeholder="gold, prop firms…"></label>
+        <button class="go">Scan trends</button>
+      </form>
+
+      <form data-form="revise" class="form">
+        <p class="hint">Edits a carousel, re-renders it and re-checks compliance.</p>
+        <label>Carousel<select name="slug"></select></label>
+        <label>What to change<textarea name="feedback" rows="5" maxlength="3000" placeholder="Shorter headline on slide 3. Use the bust instead of the globe on slide 2."></textarea></label>
+        <button class="go">Revise carousel</button>
+      </form>
+
+      <form data-form="custom" class="form">
+        <p class="hint">Any request, or one of the engine's commands.</p>
+        <div class="chips" id="cmdChips"></div>
+        <label>Request<textarea name="prompt" rows="5" maxlength="6000" placeholder="/weekly-plan"></textarea></label>
+        <button class="go">Run</button>
+      </form>
+
+      <details class="settings">
+        <summary>Run settings</summary>
+        <label>Model<select id="model">
+          <option value="">Your Claude Code default</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="fable">Fable</option>
+        </select></label>
+        <label>Effort<select id="effort">
+          <option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option>
+        </select></label>
+        <label>Stop at ($) <span class="opt">optional</span><input id="budget" type="number" min="0" step="0.5" placeholder="no cap"></label>
+      </details>
+      <p class="fine">Runs use the Claude Code login on this computer and write to <code>content/</code>. Check changes with git before you post.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="label">Runs</h2>
+      <ol id="runs" class="runs"><li class="empty">Nothing yet.</li></ol>
+    </section>
+  </aside>
+
+  <section class="main">
+    <section id="console" class="panel console" hidden>
+      <header class="runhead">
+        <div>
+          <div class="label" id="runKind">Run</div>
+          <h1 id="runLabel"></h1>
+        </div>
+        <div class="meta">
+          <span id="runStatus" class="pill"></span>
+          <span id="runTime" class="mono"></span>
+          <span id="runCost" class="mono" title="As reported by Claude Code"></span>
+          <button id="stop" type="button" class="ghost danger" hidden>Stop</button>
+        </div>
+      </header>
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="reply" class="reply" hidden>
+        <input name="prompt" maxlength="6000" placeholder="Reply to continue this run…" autocomplete="off">
+        <button class="go small">Send</button>
+      </form>
+    </section>
+
+    <section class="panel library">
+      <nav class="tabs" id="libTabs">
+        <button type="button" data-lib="carousels" class="on">Carousels</button>
+        <button type="button" data-lib="backlog">Backlog</button>
+        <button type="button" data-lib="trends">Trends</button>
+      </nav>
+      <div data-view="carousels" class="view on"><div id="carousels" class="cards"></div></div>
+      <div data-view="backlog" class="view"><div id="backlog" class="tablewrap"></div></div>
+      <div data-view="trends" class="view"><div id="trendList" class="chips"></div><article id="trend" class="md"></article></div>
+    </section>
+  </section>
+</main>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+    <header class="vhead">
+      <div><div class="label" id="vKicker"></div><h1 id="vTitle"></h1></div>
+      <div class="actions" id="vActions"></div>
+      <button class="ghost" id="vClose" type="button">Close</button>
+    </header>
+    <div id="vBody" class="vbody"></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+</body>
+</html>

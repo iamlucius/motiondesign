@@ -1,9 +1,9 @@
 ---
 description: Generate n scored content ideas from the latest trend report and hook bank, then re-rank the backlog
-argument-hint: "[n=10]"
+argument-hint: "[n=10] [focus: …]"
 ---
 
-Generate **$ARGUMENTS** ideas (default 10 if empty).
+Arguments: **$ARGUMENTS**. The number is how many ideas to generate (default 10). Anything after "focus:" narrows the batch to that theme; keep the pillar mix as close as the focus allows.
 
 1. Read:
    - the newest `content/trends/*_trend-report.md` (if it's more than 3 days old, run /trend-scan first)

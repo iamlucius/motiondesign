@@ -85,3 +85,7 @@ docs/LAUNCH.md         launch checklist
 ```
 
 Keyboard: **Esc** closes the topmost layer; on the home screen **Enter** opens the hub.
+
+## Content engine
+
+The LUCIUSTHE3RD content engine (trend scans, ideas, carousels) lives in `.claude/` and `content/`. Run `npm run studio` for its local UI; see `studio/README.md`, and `content/TODO.md` for what still needs filling in.
